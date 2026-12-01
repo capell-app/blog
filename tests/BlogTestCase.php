@@ -54,17 +54,6 @@ class BlogTestCase extends AbstractTestCase
         );
     }
 
-    #[Override]
-    protected function setUpDatabase(): void
-    {
-        parent::setUpDatabase();
-
-        $this->artisan('migrate', [
-            '--path' => __DIR__ . '/../../layout-builder/database/migrations',
-            '--realpath' => true,
-        ])->run();
-    }
-
     protected function getPackageServiceName(): string
     {
         return 'capell-blog';
