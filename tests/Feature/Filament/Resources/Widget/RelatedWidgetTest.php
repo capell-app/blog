@@ -52,5 +52,6 @@ test('can edit related widget', function (): void {
 
     expect($widget->refresh())
         ->name->toBe($newData->name)
-        ->key->toBe($newData->key);
+        ->key->toBe($newData->key)
+        ->and($widget->meta['limit'] ?? null)->toBe(6);
 });
