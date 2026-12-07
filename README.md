@@ -10,7 +10,7 @@ Months later, a reader after your spring news can open April's page for every po
 
 - **Price and availability:** Check current availability and price on the [Capell Marketplace listing](https://capell.app/marketplace/extensions/blog).
 - **Licence:** Check the licence terms on the [Capell Marketplace listing](https://capell.app/marketplace/extensions/blog).
-- **Requires:** `PHP ^8.4`, `capell-app/admin ^1.0.66`, `capell-app/content-sections ^1.0`, `capell-app/core ^1.0.79`, `capell-app/discovery-foundation ^1.0`, `capell-app/frontend ^1.0.79`, `capell-app/html-cache ^1.0`, `capell-app/layout-builder ^1.0`, `capell-app/tags ^1.0`, `capell-app/theme-foundation ^1.0`.
+- **Requires:** `PHP ^8.4`, `capell-app/admin ^1.0.66`, `capell-app/content-sections ^1.0`, `capell-app/core ^1.0.87`, `capell-app/discovery-foundation ^1.0`, `capell-app/frontend ^1.0.79`, `capell-app/html-cache ^1.0`, `capell-app/layout-builder ^1.0`, `capell-app/tags ^1.0`, `capell-app/theme-foundation ^1.0`.
 - **Install:** `composer require capell-app/blog`.
 
 ## Quick Start

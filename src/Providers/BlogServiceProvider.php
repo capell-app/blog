@@ -301,6 +301,11 @@ final class BlogServiceProvider extends AbstractPackageServiceProvider
             fn (Site $model): HasMany => $model->hasMany(Tag::class, 'site_id'),
         );
 
+        Site::resolveRelationUsing(
+            'articles',
+            fn (Site $model): HasMany => $model->hasMany(Article::class, 'site_id'),
+        );
+
         if (class_exists(Section::class)) {
             Tag::resolveRelationUsing(
                 'sections',

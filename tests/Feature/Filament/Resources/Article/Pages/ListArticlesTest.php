@@ -224,3 +224,19 @@ test('import remains secondary and honours registry permissions alongside header
     expect($emptyActions[0]->getName())->toBe('create');
     expect(array_keys($emptyActions[1]->getFlatActions()))->toBe(['allowed']);
 })->group('blog-editorial-extensions');
+
+test('site tab badges count each site\'s articles', function (): void {
+    $first = Site::factory()->withTranslations()->create();
+    $second = Site::factory()->withTranslations()->create();
+
+    Article::factory()->site($first)->withTranslations()->count(3)->create();
+    Article::factory()->site($second)->withTranslations()->count(2)->create();
+    Page::factory()->recycle($first)->withTranslations()->count(4)->create();
+
+    $page = livewire(ListArticles::class)->instance();
+    assert($page instanceof ListArticles);
+    $tabs = $page->getTabs();
+
+    expect($tabs[$first->id]->getBadge())->toBe('3')
+        ->and($tabs[$second->id]->getBadge())->toBe('2');
+});

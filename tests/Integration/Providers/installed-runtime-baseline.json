@@ -5,12 +5,12 @@
         "default": {
             "source": {
                 "ref": "HEAD",
-                "commit": "441f2208301346ab8e90b8e06ecb9533195853b1",
+                "commit": "f214d782ab3026c9489c07d027ffa3c16929807b",
                 "providers": {
-                    "Providers/AdminServiceProvider.php": "4384b6064413de322cba0870e7074f5eee94e7fe11b8f71dec15282a2875293f",
-                    "Providers/BlogServiceProvider.php": "e8a2454712e1bc53190f2e4aba341ccd8d6bf5d0822a66904e3a70a7af5fd428",
+                    "Providers/AdminServiceProvider.php": "4884544d16ec7ebe4b7bfb95a0a530df1ac3b0885f8b1ffe541fc30cbe729d57",
+                    "Providers/BlogServiceProvider.php": "ef6d4182958f1d0132f34f54b37ef5ed67a895559a60fbf90a45574b8f8ab0a9",
                     "Providers/ConsoleServiceProvider.php": "ee006678505b69ba986c4d857b5505afddf00a3bb7b7e7c67838032193658bf1",
-                    "Providers/FrontendServiceProvider.php": "8164ab8be28e0e9ad68e0ee3887179cb05b68f0458b78632944a79a476a860c1",
+                    "Providers/FrontendServiceProvider.php": "d3300b5e61a264da30ab06c675d2b158c36f367f4d685cdabffdb577ae6b2163",
                     "Providers/MigrationMetadataServiceProvider.php": "80614d1c282cf90d25e3d281f61bcf370929a3796b6359992758481d022dee04"
                 },
                 "configure": null
@@ -544,6 +544,11 @@
                         ]
                     },
                     "Capell\\Core\\Models\\Site": {
+                        "articles": [
+                            "<package>/src/Providers/BlogServiceProvider.php",
+                            "Capell\\Blog\\Providers\\BlogServiceProvider(Capell\\Core\\Models\\Site $model):Illuminate\\Database\\Eloquent\\Relations\\HasMany bound=Capell\\Blog\\Providers\\BlogServiceProvider source=60f5dd6b4dc7fa04c8d2d93013d87823",
+                            []
+                        ],
                         "tags": [
                             "<package>/src/Providers/BlogServiceProvider.php",
                             "Capell\\Blog\\Providers\\BlogServiceProvider(Capell\\Core\\Models\\Site $model):Illuminate\\Database\\Eloquent\\Relations\\HasMany bound=Capell\\Blog\\Providers\\BlogServiceProvider source=80b3c8b097bc4a7187192ebd4f7e71fc"

@@ -229,6 +229,7 @@ describe('blog capell.json manifest', function (): void {
         expect(collect($contributions))
             ->toContain([
                 'type' => 'admin-resource',
+                'label' => 'Articles',
                 'class' => BlogAdminResourcesContribution::class,
                 'resourceClasses' => [
                     ArticleResource::class,

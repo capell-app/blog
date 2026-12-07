@@ -51,6 +51,7 @@
     "contributes": [
         {
             "type": "admin-resource",
+            "label": "Articles",
             "class": "Capell\\Blog\\Manifest\\BlogAdminResourcesContribution",
             "resourceClasses": [
                 "Capell\\Blog\\Filament\\Resources\\Articles\\ArticleResource"
@@ -192,6 +193,9 @@
             "class": "Capell\\Blog\\Health\\BlogHealthCheck"
         }
     ],
+    "uninstall": {
+        "dataBehaviour": "keeps"
+    },
     "database": {
         "migrations": true,
         "settings": false,

@@ -19,6 +19,10 @@ use Override;
 
 class ListArticles extends ListPages
 {
+    // Articles live in their own table, so the site tab badges count the
+    // site's articles rather than its pages.
+    protected string $siteRelation = 'articles';
+
     #[Override]
     public static function getResource(): string
     {
