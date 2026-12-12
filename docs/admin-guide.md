@@ -37,6 +37,10 @@ Your article is now live on the blog page.
 1. In the article's quick editor, choose **Image** under **Settings** to set the featured image. This is the picture used in listings and when the article is shared on social media.
 2. Add one or more **Tags**. Each tag gets its own page, so readers can browse everything tagged "Guides", for example.
 
+### How to set the author
+
+In the article editor, choose a person in the **Author** field. Their name, photo and bio appear as the byline, and the article is listed on their author page. Leave it empty and the article is credited to whoever created it. Articles that existed before the field was added keep their creator as author.
+
 ### How to find published, draft, and scheduled articles
 
 1. Open **Articles** in the admin navigation.

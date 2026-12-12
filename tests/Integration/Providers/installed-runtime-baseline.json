@@ -5,7 +5,7 @@
         "default": {
             "source": {
                 "ref": "HEAD",
-                "commit": "f214d782ab3026c9489c07d027ffa3c16929807b",
+                "commit": "e4cc0ece18e293390a3e7cbbdd79dd1f87faf4d1",
                 "providers": {
                     "Providers/AdminServiceProvider.php": "4884544d16ec7ebe4b7bfb95a0a530df1ac3b0885f8b1ffe541fc30cbe729d57",
                     "Providers/BlogServiceProvider.php": "ef6d4182958f1d0132f34f54b37ef5ed67a895559a60fbf90a45574b8f8ab0a9",
@@ -386,6 +386,9 @@
                     ],
                     "eloquent.saved: Capell\\Core\\Models\\Translation": [
                         "Capell\\Blog\\Listeners\\ArticleTranslationSavedListener"
+                    ],
+                    "eloquent.saving: Capell\\Blog\\Models\\Article": [
+                        "Capell\\Blog\\Observers\\ArticleObserver@saving"
                     ],
                     "eloquent.updated: Capell\\Blog\\Models\\Article": [
                         [

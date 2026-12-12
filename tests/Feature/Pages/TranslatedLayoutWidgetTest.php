@@ -151,5 +151,5 @@ test('Blog components preserve prepared null pages and empty collections during 
     );
 
     expect($queries)->toBe([])
-        ->and($html)->not->toContain('href=', 'Unlinked topic', 'widget_key', 'data-authoring');
+        ->and($html)->not->toContain('href=')->not->toContain('Unlinked topic')->not->toContain('widget_key')->not->toContain('data-authoring');
 })->with(['archives', 'tags', 'after title', 'before content', 'footer tags', 'related']);

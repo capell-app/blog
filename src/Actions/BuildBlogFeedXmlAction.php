@@ -45,7 +45,7 @@ final class BuildBlogFeedXmlAction
         /** @var EloquentCollection<int, Article> $articles */
         $articles = Article::query()
             ->with([
-                'creator',
+                'author',
                 'translation' => static function (Relation $query) use ($language): void {
                     $query->where('language_id', $language->id);
                 },
@@ -219,9 +219,9 @@ XML;
         $publishedAt = $this->date($article->getPublishDate() ?? $article->created_at);
         $summary = ResolveArticleExcerptAction::run($translation instanceof Translation ? $translation : null);
         $updatedAt = $this->date($article->updated_at ?? $article->getPublishDate() ?? $article->created_at);
-        $creator = $article->creator;
-        $author = $creator instanceof Model && is_string($creator->getAttribute('name')) && $creator->getAttribute('name') !== ''
-            ? "\n    <author><name>{$this->escape((string) $creator->getAttribute('name'))}</name></author>"
+        $articleAuthor = $article->author;
+        $author = $articleAuthor instanceof Model && is_string($articleAuthor->getAttribute('name')) && $articleAuthor->getAttribute('name') !== ''
+            ? "\n    <author><name>{$this->escape((string) $articleAuthor->getAttribute('name'))}</name></author>"
             : '';
 
         return <<<XML

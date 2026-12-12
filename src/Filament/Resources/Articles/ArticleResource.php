@@ -9,6 +9,7 @@ use Capell\Admin\Enums\ConfiguratorTypeEnum;
 use Capell\Admin\Filament\Resources\Pages\PageResource;
 use Capell\Admin\Filament\Resources\Pages\RelationManagers\ChildrenRelationManager;
 use Capell\Admin\Filament\Resources\Pages\RelationManagers\SiblingsRelationManager;
+use Capell\Admin\Filament\Resources\Pages\Widgets\ListPageAlertsWidget;
 use Capell\Blog\Actions\GetArticleLayoutAction;
 use Capell\Blog\Actions\ResolveArticleCreateSiteAction;
 use Capell\Blog\Actions\ResolveEligibleArticleBlueprintAction;
@@ -19,6 +20,9 @@ use Capell\Blog\Filament\Resources\Articles\Pages\EditArticle;
 use Capell\Blog\Filament\Resources\Articles\Pages\ListArticles;
 use Capell\Blog\Filament\Resources\Articles\Schemas\ArticleForm;
 use Capell\Blog\Filament\Resources\Articles\Tables\ArticlePagesTable;
+use Capell\Blog\Filament\Resources\Articles\Widgets\ArticlePostingRhythmWidget;
+use Capell\Blog\Filament\Resources\Articles\Widgets\ArticleSeoOverviewWidget;
+use Capell\Blog\Filament\Resources\Articles\Widgets\ArticleStatusTilesWidget;
 use Capell\Blog\Models\Article;
 use Capell\Blog\Providers\BlogServiceProvider;
 use Capell\Blog\Support\Loader\BlogLoader;
@@ -132,6 +136,22 @@ class ArticleResource extends PageResource
             parent::getRelations(),
             static fn (mixed $manager): bool => ! is_string($manager) || ! in_array($manager, $hierarchyManagers, true),
         ));
+    }
+
+    /**
+     * Articles get their own header widgets instead of the Pages ones: the
+     * page status, cache and SEO cards count pages and link to filters this
+     * table does not have, so they are not registered here.
+     */
+    #[Override]
+    public static function getWidgets(): array
+    {
+        return [
+            ListPageAlertsWidget::class,
+            ArticleStatusTilesWidget::class,
+            ArticlePostingRhythmWidget::class,
+            ArticleSeoOverviewWidget::class,
+        ];
     }
 
     #[Override]

@@ -29,6 +29,7 @@ Blog is an **Available** Capell package in the **Capell Publishing** product gro
 
 - `packages/blog/database/migrations/2026_05_10_190842_01_create_articles_table.php`
 - `packages/blog/database/migrations/2026_08_28_000003_change_article_visibility_to_datetime.php`
+- `packages/blog/database/migrations/2026_12_09_000001_add_author_id_to_articles_table.php`
 
 ### Models
 
@@ -36,6 +37,7 @@ Blog is an **Available** Capell package in the **Capell Publishing** product gro
 
 ### Filament classes
 
+- `DuplicateArticleHeaderAction`
 - `ArticleSelect`
 - `SettingsTab`
 - `TagsInput`
@@ -48,6 +50,9 @@ Blog is an **Available** Capell package in the **Capell Publishing** product gro
 - `ListArticles`
 - `ArticleForm`
 - `ArticlePagesTable`
+- `ArticlePostingRhythmWidget`
+- `ArticleSeoOverviewWidget`
+- `ArticleStatusTilesWidget`
 - `ArticleHealthFilamentWidget`
 - `ListArticlesFilamentWidget`
 - `TopPagesFilamentWidget`
@@ -71,18 +76,25 @@ Blog is an **Available** Capell package in the **Capell Publishing** product gro
 ### Actions
 
 - `ApplyArchiveDateFilterAction`
+- `ApplyArticleNeedsAttentionScopeAction`
 - `ApplyPreferredLanguageOrderAction`
 - `ApplyRelatedArticleRankingAction`
 - `AssignExampleArticleImageAction`
 - `AttachBlogPublishingSurfaceToNavigationAction`
 - `BuildArticleMetaDataAction`
+- `BuildArticlePostingRhythmAction`
+- `BuildArticleReadinessAction`
+- `BuildArticleSeoOverviewAction`
+- `BuildArticleSocialPreviewAction`
 - `BuildBlogFeedXmlAction`
 - `BuildBlogResultsViewDataAction`
 - `BuildTagListingDataAction`
+- `CalculateArticleReadingTimeAction`
 - `ClearBlogContentCacheAction`
 - `ClearBlogTagCacheAction`
 - `CreateBlogHeroDemoContentAction`
 - `CreateBlogPagesAction`
+- `DuplicateArticleAction`
 - `EnsureArticlePublishingDefaultsAction`
 - `EnsureBlogPublishingSurfaceAction`
 - `GenerateArchiveUrlAction`
@@ -93,6 +105,7 @@ Blog is an **Available** Capell package in the **Capell Publishing** product gro
 - `PrepareBlogFooterRenderDataAction`
 - `ProvisionBlogPublishingPagesAction`
 - `ProvisionBlogPublishingWidgetsAction`
+- `QuickCreateArticleAction`
 - `RedirectMergedTagSlugAction`
 - `ResolveArticleCreateSiteAction`
 - `ResolveArticleExcerptAction`
@@ -101,11 +114,15 @@ Blog is an **Available** Capell package in the **Capell Publishing** product gro
 - `SanitizeBlogHtmlAction`
 - `SeedBlogPublishingSurfaceAction`
 - `SeedBlogScreenshotFixtureAction`
+- `StoreArticleReadingTimeAction`
+- `UpdateArticleTagsAction`
 
 ### Data objects
 
 - `ArchiveLinkData`
 - `ArchiveMonthData`
+- `ArticleSeoOverviewData`
+- `PostingRhythmData`
 - `ArticleMetaData`
 - `ArticleNeighborLinkData`
 - `ArticleTranslationCoverageData`
@@ -184,6 +201,9 @@ Blog is an **Available** Capell package in the **Capell Publishing** product gro
 - `packages/blog/resources/views/components/widget/page/archives.blade.php`
 - `packages/blog/resources/views/components/widget/page/article.blade.php`
 - `packages/blog/resources/views/components/widget/tag/tags.blade.php`
+- `packages/blog/resources/views/filament/resources/articles/posting-rhythm.blade.php`
+- `packages/blog/resources/views/filament/resources/articles/seo-overview.blade.php`
+- `packages/blog/resources/views/filament/resources/articles/social-preview.blade.php`
 - `packages/blog/resources/views/filament/widgets/article-health.blade.php`
 - `packages/blog/resources/views/filament/widgets/top-pages.blade.php`
 - `packages/blog/resources/views/filament/widgets/traffic-chart.blade.php`
@@ -200,7 +220,7 @@ Blog is an **Available** Capell package in the **Capell Publishing** product gro
 - Required tables: `articles`.
 - Models: `Article`.
 - Core record references in migrations: `sites via site_id`, `layouts via layout_id`.
-- Migration files: `2026_05_10_190842_01_create_articles_table.php`, `2026_08_28_000003_change_article_visibility_to_datetime.php`.
+- Migration files: `2026_05_10_190842_01_create_articles_table.php`, `2026_08_28_000003_change_article_visibility_to_datetime.php`, `2026_12_09_000001_add_author_id_to_articles_table.php`.
 - Migration impact: run host migrations through the package install flow before opening package surfaces.
 - Deletion/retention behaviour: migrations declare cascade-on-delete relationships; no timed pruning or retention schedule is declared in `capell.json`.
 

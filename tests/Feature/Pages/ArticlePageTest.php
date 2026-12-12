@@ -259,11 +259,35 @@ test('related article cache keeps current-page and tag-set listings isolated', f
 
     expect($firstRelatedIds)
         ->toContain($firstRelated->id)
-        ->not->toContain($firstCurrent->id, $secondRelated->id)
+        ->not->toContain($firstCurrent->id)->not->toContain($secondRelated->id)
         ->and($secondRelatedIds)
         ->toContain($secondRelated->id)
-        ->not->toContain($secondCurrent->id, $firstRelated->id)
+        ->not->toContain($secondCurrent->id)->not->toContain($firstRelated->id)
         ->and($firstCacheHitIds)
         ->toBe($firstRelatedIds)
         ->not->toContain($firstCurrent->id);
+});
+
+test('article byline shows the chosen author rather than the record creator', function (): void {
+    $site = Site::factory()->withTranslations()->create();
+    $creator = User::factory()->create(['name' => 'Creator Person']);
+    $author = User::factory()->create(['name' => 'Chosen Writer']);
+
+    resolve(BlogCreator::class)->createTagPage($site);
+
+    $article = Article::factory()
+        ->site($site)
+        ->state(['created_by' => $creator->id])
+        ->withTranslations()
+        ->create(['visible_from' => now()->subDay()]);
+    $article->forceFill(['author_id' => $author->id])->saveQuietly();
+
+    $response = get(blogTestPageUrl($article->refresh()->pageUrl)->full_url);
+
+    $response->assertOk()
+        ->assertElementExists(
+            '.article-meta .page-author',
+            fn (AssertElement $elm): BaseAssert => $elm->containsText('Chosen Writer'),
+        );
+    $response->assertDontSeeText('Creator Person');
 });

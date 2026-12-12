@@ -32,13 +32,14 @@ final class BuildArticleMetaDataAction
         ?Model $author = null,
     ): ArticleMetaData {
         if ($withAuthor && ! $author instanceof Model && $page instanceof Model) {
-            $creator = $page->relationLoaded('creator')
-                ? $page->getRelation('creator')
-                : (method_exists($page, 'creator') ? $page->creator()->first() : null);
+            $relation = method_exists($page, 'author') ? 'author' : 'creator';
+            $resolved = $page->relationLoaded($relation)
+                ? $page->getRelation($relation)
+                : (method_exists($page, $relation) ? $page->{$relation}()->first() : null);
 
-            if ($creator instanceof Model) {
-                $author = $creator;
-                $page->setRelation('creator', $creator);
+            if ($resolved instanceof Model) {
+                $author = $resolved;
+                $page->setRelation($relation, $resolved);
             }
         }
 

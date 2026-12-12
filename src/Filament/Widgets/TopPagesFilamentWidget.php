@@ -23,7 +23,7 @@ final class TopPagesFilamentWidget extends Widget implements CapellFilamentWidge
     protected static string $settingsKey = 'top_pages';
 
     /** @var list<string> */
-    protected static array $rolesConfigKeys = ['admin', 'super_admin'];
+    protected static array $rolesConfigKeys = ['administrator', 'super_admin'];
 
     protected string $view = 'capell-blog::filament.widgets.top-pages';
 

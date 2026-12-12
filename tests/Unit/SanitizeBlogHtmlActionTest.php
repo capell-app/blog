@@ -10,5 +10,5 @@ it('sanitizes hostile no-results html in the results slot render boundary', func
 
     expect($html)->toContain('data-blog-results')
         ->and($html)->toContain('<p>Nothing found.</p>')
-        ->not->toContain('<script', 'onclick=');
+        ->not->toContain('<script')->not->toContain('onclick=');
 });

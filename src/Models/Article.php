@@ -118,6 +118,7 @@ class Article extends Model implements Blueprintable, DraftableContract, HasMedi
         'visible_until',
         'site_id',
         'blueprint_id',
+        'author_id',
     ];
 
     /**
@@ -125,6 +126,9 @@ class Article extends Model implements Blueprintable, DraftableContract, HasMedi
      */
     protected array $clone_exempt_attributes = [
         'hidden',
+        // A duplicate is a new draft: it never inherits the original's publish or end date.
+        'visible_from',
+        'visible_until',
     ];
 
     protected static string $factory = ArticleFactory::class;
@@ -181,6 +185,7 @@ class Article extends Model implements Blueprintable, DraftableContract, HasMedi
             'workspace_id',
             'shadowed_by_workspace_id',
             'created_by',
+            'author_id',
             'updated_by',
             'deleted_by',
         ]);
@@ -233,6 +238,19 @@ class Article extends Model implements Blueprintable, DraftableContract, HasMedi
         throw_unless(is_int($key) || is_string($key), LogicException::class, 'Article requires a persisted key for draft operations.');
 
         return (string) $key;
+    }
+
+    /**
+     * The person shown as the article's author, which may differ from the record creator.
+     *
+     * @return BelongsTo<Model, $this>
+     */
+    public function author(): BelongsTo
+    {
+        /** @var class-string<Model> $userClass */
+        $userClass = $this->getUserClass();
+
+        return $this->belongsTo($userClass, 'author_id');
     }
 
     /**

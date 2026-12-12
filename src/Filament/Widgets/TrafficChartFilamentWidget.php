@@ -23,7 +23,7 @@ final class TrafficChartFilamentWidget extends Widget implements CapellFilamentW
     protected static string $settingsKey = 'traffic_chart';
 
     /** @var list<string> */
-    protected static array $rolesConfigKeys = ['admin', 'super_admin'];
+    protected static array $rolesConfigKeys = ['administrator', 'super_admin'];
 
     protected string $view = 'capell-blog::filament.widgets.traffic-chart';
 

@@ -34,13 +34,7 @@ class ArchivesSitemap extends AbstractSitemapPages
         $archivePage = $maybeArchivePage;
         $monthChildren = $this->getArchiveMonths($archivePage);
 
-        if ($archivePage->parent === null) {
-            return $monthChildren;
-        }
-
-        $node = SitemapChainBuilder::build($archivePage->parent, $monthChildren, withEditUrl: $this->withEditUrl);
-
-        return collect([$node]);
+        return SitemapChainBuilder::buildFromNearestPageWithUrl($archivePage->parent, $monthChildren, withEditUrl: $this->withEditUrl);
     }
 
     public function format(ArchiveMonthData $monthData, Page $archivePage): SitemapPageData
@@ -59,7 +53,7 @@ class ArchivesSitemap extends AbstractSitemapPages
     }
 
     /**
-     * @return Collection<array-key, mixed>
+     * @return Collection<int, SitemapPageData>
      */
     private function getArchiveMonths(Page $archivePage): Collection
     {

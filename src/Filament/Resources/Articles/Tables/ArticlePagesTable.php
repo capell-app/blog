@@ -7,7 +7,6 @@ namespace Capell\Blog\Filament\Resources\Articles\Tables;
 use Capell\Admin\Contracts\Pages\PageTableStatusResolver;
 use Capell\Admin\Enums\FilamentColorEnum;
 use Capell\Admin\Filament\Actions\ImportHeaderAction;
-use Capell\Admin\Filament\Actions\Table\ReplicatePageAction;
 use Capell\Admin\Filament\Components\Tables\Actions\EditAction;
 use Capell\Admin\Filament\Components\Tables\Columns\BlueprintColumn;
 use Capell\Admin\Filament\Components\Tables\Columns\DateColumn;
@@ -22,27 +21,37 @@ use Capell\Admin\Filament\Contracts\HasPageResource;
 use Capell\Admin\Filament\Contracts\TableConfigurator;
 use Capell\Admin\Filament\Contracts\ValidatesDelete;
 use Capell\Admin\Support\Loader\SiteLoader;
+use Capell\Blog\Actions\ApplyArticleNeedsAttentionScopeAction;
+use Capell\Blog\Actions\UpdateArticleTagsAction;
 use Capell\Blog\Data\ArticleTranslationCoverageData;
+use Capell\Blog\Filament\Actions\DuplicateArticleHeaderAction;
 use Capell\Blog\Filament\Resources\Articles\Pages\ListArticles;
 use Capell\Blog\Models\Article;
 use Capell\Core\Actions\GetEditPageResourceUrlAction;
 use Capell\Core\Actions\PageDeletedAction;
 use Capell\Core\Contracts\Pageable;
 use Capell\Core\Data\Database\SqlFragment;
+use Capell\Core\Enums\PublishVisibilityStateEnum;
 use Capell\Core\Facades\CapellDatabase;
 use Capell\Core\Models\Language;
+use Capell\Core\Support\Permissions\SiteAccess;
 use Capell\Core\Support\TableName;
 use Capell\Tags\Models\Tag;
+use Carbon\CarbonInterface;
 use Filament\Actions\ActionGroup;
+use Filament\Actions\BulkAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\ForceDeleteBulkAction;
 use Filament\Actions\RestoreBulkAction;
+use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Select;
+use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ListRecords;
 use Filament\Resources\Pages\Page as ResourcePage;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Contracts\HasTable;
+use Filament\Tables\Enums\FiltersLayout;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TrashedFilter;
@@ -52,12 +61,22 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\HtmlString;
 use Illuminate\Support\LazyCollection;
+use Illuminate\Support\Str;
 use LogicException;
 
 class ArticlePagesTable implements TableConfigurator
 {
+    public const string PUBLISH_STATUS_FILTER = 'publish_status';
+
+    public const string NEEDS_ATTENTION_FILTER = 'needs_attention';
+
+    public const string AUTHOR_FILTER = 'author_id';
+
+    public const string TAGS_FILTER = 'tags';
+
     public static function configure(Table $table): Table
     {
         $livewire = $table->getLivewire();
@@ -66,12 +85,12 @@ class ArticlePagesTable implements TableConfigurator
             ->modifyQueryUsing(self::getTableQuery(...))
             ->defaultSort('updated_at', 'desc')
             ->columns(static::getTableColumns())
-            ->emptyStateHeading(__('capell-blog::generic.empty_articles'))
-            ->emptyStateDescription(__('capell-blog::generic.empty_articles_description'))
-            ->emptyStateActions($livewire instanceof ListArticles
+            ->emptyStateHeading(self::hasNoAssignedSite() ? __('capell-blog::generic.empty_articles_no_site') : __('capell-blog::generic.empty_articles'))
+            ->emptyStateActions($livewire instanceof ListArticles && ! self::hasNoAssignedSite()
                 ? [$livewire->newArticleAction(), ImportHeaderAction::make($livewire::class)]
                 : [])
             ->filters(static::getTableFilters())
+            ->filtersLayout(FiltersLayout::AboveContentCollapsible)
             ->filtersFormWidth('4xl')
             ->filtersFormColumns([
                 'sm' => 2,
@@ -82,7 +101,7 @@ class ArticlePagesTable implements TableConfigurator
             ->recordActions([
                 EditAction::make(),
                 ActionGroup::make([
-                    ReplicatePageAction::make(),
+                    DuplicateArticleHeaderAction::make(),
                     DeleteAction::make()
                         ->modalHeading(__('capell-blog::article.delete_modal.heading'))
                         ->modalDescription(__('capell-blog::article.delete_modal.description'))
@@ -91,6 +110,7 @@ class ArticlePagesTable implements TableConfigurator
                     ->color('gray'),
             ])
             ->toolbarActions([
+                self::updateTagsBulkAction(),
                 DeleteBulkAction::make()
                     ->modalHeading(__('capell-blog::article.delete_bulk_modal.heading'))
                     ->modalDescription(__('capell-blog::article.delete_bulk_modal.description'))
@@ -120,15 +140,16 @@ class ArticlePagesTable implements TableConfigurator
             ->with([
                 'blueprint',
                 'canonicalPage',
-                'creator',
+                'author',
                 'editor',
                 'image',
                 'site' => self::includeTrashedSite(...),
                 'site.siteDomains',
                 'site.languages',
                 'layout',
+                'tags',
                 'translation' => fn (BuilderContract $query): BuilderContract => $query->with('language')
-                    ->select(['translatable_id', 'translatable_type', 'language_id', 'title'])
+                    ->select(['translatable_id', 'translatable_type', 'language_id', 'title', 'meta'])
                     ->when($languageId, static fn (BuilderContract $query, mixed $languageId): BuilderContract => is_numeric($languageId)
                             ? self::applyTranslationLanguageFilter($query, (int) $languageId)
                             : $query),
@@ -196,14 +217,32 @@ class ArticlePagesTable implements TableConfigurator
     protected static function getTableColumns(): array
     {
         return [
+            MediaLibraryImageColumn::make('image')
+                ->label(__('capell-blog::list.columns.featured_image'))
+                ->collection('image')
+                ->imageSize(40)
+                ->toggleable()
+                ->alignCenter()
+                ->width(0),
             PageNameColumn::make('name')
                 ->label(__('capell-admin::table.title'))
                 ->getStateUsing(fn (Article $record): string => $record->translation?->title ?: $record->name)
+                ->description(self::excerptDescription(...))
                 ->wrap()
                 ->sortable()
                 ->children(false)
                 ->ancestors(false)
                 ->searchable(query: self::applyNameSearch(...))
+                ->toggleable(),
+            TextColumn::make('author.name')
+                ->label(__('capell-blog::list.columns.author'))
+                ->placeholder(__('capell-blog::list.columns.no_author'))
+                ->toggleable(),
+            TextColumn::make('tag_chips')
+                ->label(__('capell-blog::form.tags'))
+                ->getStateUsing(self::tagChips(...))
+                ->html()
+                ->disabledClick()
                 ->toggleable(),
             PagePublishStatusColumn::make('publication_state'),
             SiteColumn::make('site.name')
@@ -216,6 +255,9 @@ class ArticlePagesTable implements TableConfigurator
                     ? (string) __('capell-blog::table.incomplete_translation', ['languages' => implode(', ', self::translationCoverage($record, $livewire)->missingLanguages)])
                     : null)
                 ->wrap(),
+            DateColumn::make('visible_from')
+                ->label(__('capell-blog::list.columns.published_at'))
+                ->getStateUsing(self::publishedAt(...)),
             DateColumn::make('updated_at'),
             IdentifierColumn::make('id'),
             TextColumn::make('translation.title')
@@ -230,11 +272,6 @@ class ArticlePagesTable implements TableConfigurator
                 ->searchable(query: self::applyUrlSearch(...))
                 ->getStateUsing(self::getUrlColumnState(...))
                 ->toggleable(isToggledHiddenByDefault: true),
-            MediaLibraryImageColumn::make('image')
-                ->collection('image')
-                ->toggleable(isToggledHiddenByDefault: true)
-                ->alignCenter()
-                ->width(0),
             LanguagesColumn::make('translations.language'),
             TextColumn::make('layout.name')
                 ->label(__('capell-admin::table.layout'))
@@ -245,9 +282,6 @@ class ArticlePagesTable implements TableConfigurator
                 ->toggleable(isToggledHiddenByDefault: true)
                 ->width(0),
             BlueprintColumn::make('type.name')
-                ->toggleable(isToggledHiddenByDefault: true),
-            TextColumn::make('creator.name')
-                ->label(__('capell-admin::table.created_by'))
                 ->toggleable(isToggledHiddenByDefault: true),
             DateColumn::make('created_at'),
             DateColumn::make('deleted_at'),
@@ -396,6 +430,32 @@ class ArticlePagesTable implements TableConfigurator
                 ),
 
             self::getTagsFilter(),
+
+            SelectFilter::make(self::PUBLISH_STATUS_FILTER)
+                ->label(__('capell-admin::table.publish_status'))
+                ->native(false)
+                ->options([
+                    PublishVisibilityStateEnum::published->value => __('capell-admin::table.page_status_published'),
+                    PublishVisibilityStateEnum::draft->value => __('capell-admin::table.page_status_draft'),
+                    PublishVisibilityStateEnum::scheduled->value => __('capell-admin::table.page_status_scheduled'),
+                    PublishVisibilityStateEnum::expired->value => __('capell-admin::table.page_status_expired'),
+                ])
+                ->query(self::applyPublishStatusFilterQuery(...)),
+
+            SelectFilter::make(self::AUTHOR_FILTER)
+                ->label(__('capell-blog::list.columns.author'))
+                ->searchable()
+                ->preload()
+                ->relationship(
+                    name: 'author',
+                    titleAttribute: 'name',
+                    modifyQueryUsing: self::applyAuthorOptionsQuery(...),
+                ),
+
+            Filter::make(self::NEEDS_ATTENTION_FILTER)
+                ->label(__('capell-blog::list.filters.needs_attention'))
+                ->toggle()
+                ->query(self::applyNeedsAttentionFilterQuery(...)),
 
             Filter::make('filter')
                 ->columnSpan(['default' => 1, 'md' => 3])
@@ -549,7 +609,7 @@ class ArticlePagesTable implements TableConfigurator
 
     protected static function getTagsFilter(): SelectFilter
     {
-        return SelectFilter::make('tags')
+        return SelectFilter::make(self::TAGS_FILTER)
             ->label(__('capell-blog::form.tags'))
             ->searchable()
             ->preload()
@@ -568,6 +628,8 @@ class ArticlePagesTable implements TableConfigurator
     protected static function modifyTagsFilterQuery(Builder $query, HasTable $livewire): void
     {
         $siteId = $livewire instanceof ListRecords ? $livewire->activeTab : null;
+
+        self::scopeTagsToActor($query);
 
         if (in_array($siteId, [null, '', '0'], true)) {
             $query->with('site')->orderBy('site_id');
@@ -634,5 +696,188 @@ class ArticlePagesTable implements TableConfigurator
         }
 
         return $indicators;
+    }
+
+    protected static function excerptDescription(Article $record): ?string
+    {
+        $meta = $record->translation?->meta;
+        $summary = is_array($meta) && is_scalar($meta['summary'] ?? null) ? trim((string) $meta['summary']) : '';
+
+        return $summary === '' ? null : Str::limit($summary, 110);
+    }
+
+    protected static function publishedAt(Article $record): ?CarbonInterface
+    {
+        $state = $record->publishVisibilityState();
+
+        return in_array($state, [PublishVisibilityStateEnum::published, PublishVisibilityStateEnum::expired], true)
+            ? $record->visible_from
+            : null;
+    }
+
+    /**
+     * Tag chips that filter the list by that tag when clicked.
+     */
+    protected static function tagChips(Article $record): ?HtmlString
+    {
+        $tags = $record->getRelation('tags');
+        if (! $tags instanceof EloquentCollection || $tags->isEmpty()) {
+            return null;
+        }
+
+        $locale = app()->getLocale();
+        $title = e((string) __('capell-blog::list.columns.filter_by_tag'));
+
+        return new HtmlString('<div class="flex flex-wrap gap-1">' . $tags
+            ->filter(fn (mixed $tag): bool => $tag instanceof Tag)
+            ->map(fn (Tag $tag): string => sprintf(
+                '<button type="button" wire:click="filterByTag(%d)" title="%s" class="fi-badge fi-color-gray rounded-md bg-gray-50 px-1.5 py-0.5 text-xs font-medium text-gray-700 ring-1 ring-gray-600/10 hover:bg-gray-100 dark:bg-gray-400/10 dark:text-gray-300">%s</button>',
+                self::tagId($tag),
+                $title,
+                e(self::tagName($tag, $locale)),
+            ))
+            ->implode('') . '</div>');
+    }
+
+    protected static function tagId(Tag $tag): int
+    {
+        $key = $tag->getKey();
+
+        return is_numeric($key) ? (int) $key : 0;
+    }
+
+    protected static function tagName(Tag $tag, string $locale): string
+    {
+        $name = $tag->getTranslation('name', $locale);
+
+        return is_string($name) ? $name : '';
+    }
+
+    /**
+     * @param  Builder<Article>  $query
+     * @param  array<string, mixed>  $data
+     * @return Builder<Article>
+     */
+    protected static function applyPublishStatusFilterQuery(Builder $query, array $data): Builder
+    {
+        $value = is_string($data['value'] ?? null) ? $data['value'] : null;
+
+        return match (PublishVisibilityStateEnum::tryFrom((string) $value)) {
+            PublishVisibilityStateEnum::draft => $query->draft(),
+            PublishVisibilityStateEnum::scheduled => $query->scheduled(),
+            PublishVisibilityStateEnum::expired => $query->expired(),
+            PublishVisibilityStateEnum::published => $query->published(),
+            default => $query,
+        };
+    }
+
+    /**
+     * @param  Builder<Article>  $query
+     * @param  array<string, mixed>  $data
+     * @return Builder<Article>
+     */
+    protected static function applyNeedsAttentionFilterQuery(Builder $query, array $data): Builder
+    {
+        return ($data['isActive'] ?? false) ? ApplyArticleNeedsAttentionScopeAction::run($query) : $query;
+    }
+
+    /**
+     * Only offer people who have written at least one article.
+     *
+     * @param  Builder<Model>  $query
+     * @return Builder<Model>
+     */
+    protected static function applyAuthorOptionsQuery(Builder $query): Builder
+    {
+        return $query->whereIn(
+            $query->getModel()->getQualifiedKeyName(),
+            SiteAccess::current()->query(Article::class)->withTrashed()->whereNotNull('author_id')->select('author_id'),
+        );
+    }
+
+    /**
+     * Tags with no site are shared; a site-bound tag is offered only to someone who can see its site.
+     *
+     * @template TQuery of Builder<Model>|Builder<Tag>
+     *
+     * @param  TQuery  $query
+     * @return TQuery
+     */
+    protected static function scopeTagsToActor(Builder $query): Builder
+    {
+        $siteIds = SiteAccess::current()->allowedSiteIds();
+
+        if ($siteIds === null) {
+            return $query;
+        }
+
+        return $query->where(fn (Builder $builder): Builder => $builder->whereNull('site_id')->orWhereIn('site_id', $siteIds));
+    }
+
+    protected static function updateTagsBulkAction(): BulkAction
+    {
+        return BulkAction::make('updateTags')
+            ->label(__('capell-blog::list.bulk_tags.label'))
+            ->icon('heroicon-o-tag')
+            ->modalHeading(__('capell-blog::list.bulk_tags.heading'))
+            ->modalDescription(__('capell-blog::list.bulk_tags.description'))
+            ->modalSubmitActionLabel(__('capell-blog::list.bulk_tags.submit'))
+            ->schema([
+                Radio::make('mode')
+                    ->label(__('capell-blog::list.bulk_tags.mode'))
+                    ->options([
+                        UpdateArticleTagsAction::ADD => __('capell-blog::list.bulk_tags.add'),
+                        UpdateArticleTagsAction::REMOVE => __('capell-blog::list.bulk_tags.remove'),
+                    ])
+                    ->default(UpdateArticleTagsAction::ADD)
+                    ->required(),
+                Select::make('tag_ids')
+                    ->label(__('capell-blog::form.tags'))
+                    ->multiple()
+                    ->searchable()
+                    ->preload()
+                    ->options(self::bulkTagOptions(...))
+                    ->required(),
+            ])
+            ->action(self::applyBulkTags(...))
+            ->deselectRecordsAfterCompletion();
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    protected static function bulkTagOptions(): array
+    {
+        $locale = app()->getLocale();
+
+        return self::scopeTagsToActor(Tag::query())
+            ->get()
+            ->mapWithKeys(fn (Tag $tag): array => [self::tagId($tag) => self::tagName($tag, $locale)])
+            ->sort()
+            ->all();
+    }
+
+    /**
+     * @param  EloquentCollection<int, Model>|Collection<int, Model>  $records
+     * @param  array<string, mixed>  $data
+     */
+    protected static function applyBulkTags(EloquentCollection|Collection $records, array $data): void
+    {
+        $tagIds = is_array($data['tag_ids'] ?? null) ? $data['tag_ids'] : [];
+        $mode = ($data['mode'] ?? null) === UpdateArticleTagsAction::REMOVE ? UpdateArticleTagsAction::REMOVE : UpdateArticleTagsAction::ADD;
+
+        $articles = $records->filter(fn (Model $record): bool => $record instanceof Article && Gate::allows('update', $record));
+        $count = UpdateArticleTagsAction::run($articles, $tagIds, $mode);
+
+        Notification::make()
+            ->success()
+            ->title(trans_choice('capell-blog::list.bulk_tags.done', $count, ['count' => $count]))
+            ->send();
+    }
+
+    /** An account with no assigned site sees no articles at all; say why instead of offering to write the first one. */
+    private static function hasNoAssignedSite(): bool
+    {
+        return SiteAccess::current()->allowedSiteIds() === [];
     }
 }

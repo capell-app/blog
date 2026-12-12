@@ -6,10 +6,12 @@ namespace Capell\Blog\Actions;
 
 use Capell\Blog\Data\BlogResultItemData;
 use Capell\Blog\Data\BlogResultsViewData;
+use Capell\Blog\Models\Article;
 use Capell\Core\Enums\AssetComponentEnum;
 use Capell\Frontend\Facades\Frontend;
 use Capell\Frontend\Support\View\PublicModelMeta;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 use Lorisleiva\Actions\Concerns\AsFake;
@@ -56,6 +58,11 @@ final class BuildBlogResultsViewDataAction
         $items = $results instanceof LengthAwarePaginator
             ? collect($results->items())
             : $results->values();
+
+        // The core hydrator loads the record creator; the byline shows the chosen author.
+        $items->filter(fn (mixed $item): bool => $item instanceof Article)->pipe(
+            fn (Collection $articles) => (new EloquentCollection($articles->values()->all()))->loadMissing('author'),
+        );
 
         return array_values($items
             ->map(fn (mixed $item): BlogResultItemData => $item instanceof Model

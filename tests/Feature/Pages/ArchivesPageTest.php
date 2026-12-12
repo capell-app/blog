@@ -13,6 +13,7 @@ use Capell\Blog\Support\PageArchiveService;
 use Capell\Core\Models\Language;
 use Capell\Core\Models\Page;
 use Capell\Core\Models\SiteDomain;
+use Capell\SiteDiscovery\Data\SitemapPageData;
 use Capell\Tests\Support\Concerns\TestingFrontend;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Factories\Sequence;
@@ -356,4 +357,27 @@ test('german archives page and archive page render month names in German', funct
     } finally {
         app()->setLocale($originalLocale);
     }
+});
+
+test('archives sitemap skips a blog ancestor whose url became a stand-alone redirect', function (): void {
+    $blogCreator = resolve(BlogCreator::class);
+    $siteDomain = SiteDomain::factory()->default()->create();
+    $site = $siteDomain->site;
+    $blogPage = $blogCreator->createBlogPage($site);
+    $archivesPage = $blogCreator->createArchivesPage($blogPage);
+    $blogCreator->createArchivePage($archivesPage);
+    // A site seeder turned the Blog page's own URL row into a stand-alone redirect, leaving the page with no URL.
+    $blogPage->pageUrl?->update(['pageable_type' => null, 'pageable_id' => null, 'type' => 'redirect', 'target_url' => '/newsletter']);
+
+    $nodes = (new ArchivesSitemap($site, $siteDomain, $siteDomain->language))->fetch();
+
+    $top = $nodes->first();
+
+    expect($nodes)->toHaveCount(1)
+        ->and($top)->toBeInstanceOf(SitemapPageData::class);
+
+    throw_unless($top instanceof SitemapPageData, RuntimeException::class, 'Expected a sitemap node.');
+
+    expect($top->pageId)->toBe($archivesPage->id)
+        ->and($top->url)->toBe($archivesPage->fresh()?->pageUrl?->full_url);
 });

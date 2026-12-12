@@ -9,6 +9,23 @@ use Capell\Blog\Models\Article;
 
 class ArticleObserver
 {
+    /**
+     * An article with no author, whether new or cleared in the editor, is
+     * credited to whoever created the record.
+     */
+    public function saving(Article $article): void
+    {
+        if (filled($article->getAttribute('author_id'))) {
+            return;
+        }
+
+        $creatorId = $article->getAttribute($article->getCreatedByColumn()) ?? auth()->id();
+
+        if (filled($creatorId)) {
+            $article->setAttribute('author_id', $creatorId);
+        }
+    }
+
     public function saved(Article $article): void
     {
         $this->clearCache($article);

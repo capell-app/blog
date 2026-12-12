@@ -43,6 +43,10 @@ class ArticleCreator extends PageCreator
             'visible_from' => $data['visible_from'] ?? null,
         ];
 
+        if (isset($data['user_id'])) {
+            $defaults['author_id'] = $data['user_id'];
+        }
+
         /** @var Page $page */
         $page = CapellCore::createOrUpdateModel(
             $this->pageModel,

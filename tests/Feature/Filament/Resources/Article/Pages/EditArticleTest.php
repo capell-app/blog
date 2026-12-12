@@ -18,6 +18,7 @@ use Capell\Core\Models\SiteDomain;
 use Capell\Core\Models\Translation;
 use Capell\Tags\Enums\TagTypeEnum;
 use Capell\Tags\Models\Tag;
+use Capell\Tests\Fixtures\Models\User;
 use Capell\Tests\Support\Concerns\CreatesAdminUser;
 use Illuminate\Database\Eloquent\Factories\Sequence;
 use Illuminate\Database\Eloquent\Model;
@@ -28,6 +29,10 @@ use Illuminate\Support\Str;
 use function Pest\Laravel\assertSoftDeleted;
 use function Pest\Laravel\get;
 use function Pest\Livewire\livewire;
+
+use Spatie\Permission\Models\Permission;
+use Spatie\Permission\Models\Role;
+use Spatie\Permission\PermissionRegistrar;
 
 uses(CreatesAdminUser::class)
     ->group('page', 'article');
@@ -204,4 +209,74 @@ test('can edit article tags', function (): void {
         ->assertSet('record', fn (Model $article): bool => $article instanceof Article);
 
     expect($article->refresh())->tags->toHaveCount(3);
+});
+
+it('lets a site editor credit only people they can see, and keep an existing author they cannot', function (): void {
+    $article = Article::factory()->withTranslations()->create();
+    $existingAuthor = $article->getAttribute('author_id');
+    $editor = test()->createUser();
+    assert($editor instanceof User);
+    config()->set('permission.teams', true);
+    resolve(PermissionRegistrar::class)->teams = true;
+    $role = Role::query()->firstOrCreate(['name' => 'article-editor', 'guard_name' => 'web']);
+    foreach (['ViewAny:Article', 'View:Article', 'Update:Article'] as $name) {
+        $role->givePermissionTo(Permission::findOrCreate($name, 'web'));
+    }
+    $site = $article->site()->firstOrFail();
+    $editor->assignRoleForSite($site, $role);
+    $colleague = User::factory()->create(['name' => 'Site Colleague']);
+    $colleague->assignRoleForSite($site, $role);
+    $outsider = User::factory()->create(['name' => 'Outside Person']);
+    resolve(PermissionRegistrar::class)->setPermissionsTeamId($article->site_id);
+    test()->actingAs($editor);
+
+    expect($existingAuthor)->not->toBeNull()->not->toBe($editor->getKey());
+
+    livewire(EditArticle::class, ['record' => $article->getRouteKey()])
+        ->call('save')
+        ->assertHasNoFormErrors()
+        ->fillForm(['author_id' => $outsider->getKey()])
+        ->call('save')
+        ->assertHasFormErrors(['author_id']);
+
+    expect($article->refresh()->getAttribute('author_id'))->toBe($existingAuthor);
+
+    livewire(EditArticle::class, ['record' => $article->getRouteKey()])
+        ->fillForm(['author_id' => $colleague->getKey()])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    expect($article->refresh()->getAttribute('author_id'))->toBe($colleague->getKey());
+});
+
+it('credits the record creator when the editor clears the author', function (): void {
+    $creator = User::factory()->create(['name' => 'Creator Person']);
+    $article = Article::factory()->state(['created_by' => $creator->getKey()])->withTranslations()->create();
+    $article->forceFill(['author_id' => User::factory()->create()->getKey()])->saveQuietly();
+
+    livewire(EditArticle::class, ['record' => $article->getRouteKey()])
+        ->fillForm(['author_id' => null])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    expect($article->refresh()->getAttribute('author_id'))->toBe($creator->getKey());
+});
+
+it('saves the author chosen in the editor without changing the record creator', function (): void {
+    $creator = User::factory()->create(['name' => 'Creator Person']);
+    $author = User::factory()->create(['name' => 'Chosen Writer']);
+    $article = Article::factory()->state(['created_by' => $creator->getKey()])->withTranslations()->create();
+
+    expect($article->refresh()->author_id)->toBe($creator->getKey());
+
+    livewire(EditArticle::class, ['record' => $article->getRouteKey()])
+        ->assertFormFieldExists('author_id')
+        ->assertSchemaStateSet(['author_id' => $creator->getKey()])
+        ->fillForm(['author_id' => $author->getKey()])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    expect($article->refresh())
+        ->author_id->toBe($author->getKey())
+        ->created_by->toBe($creator->getKey());
 });

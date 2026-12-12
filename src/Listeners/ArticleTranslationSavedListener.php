@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Capell\Blog\Listeners;
 
+use Capell\Blog\Actions\StoreArticleReadingTimeAction;
 use Capell\Blog\Models\Article;
 use Capell\Blog\Support\Loader\BlogLoader;
 use Capell\Core\Actions\UpdatePageUrlAction;
@@ -29,6 +30,8 @@ final class ArticleTranslationSavedListener
         if (! $article instanceof Article || ! $language instanceof Language) {
             return;
         }
+
+        StoreArticleReadingTimeAction::run($article);
 
         $article->loadMissing('site');
         $site = $article->site;

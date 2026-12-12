@@ -160,5 +160,5 @@ it('loads related articles for the current tagged article without leaking the cu
     $relatedIds = $component->pages?->pluck('id')->all() ?? [];
 
     expect($relatedIds)->toContain($relatedArticle->getKey())
-        ->and($relatedIds)->not->toContain($currentArticle->getKey(), $unrelatedArticle->getKey());
+        ->and($relatedIds)->not->toContain($currentArticle->getKey())->not->toContain($unrelatedArticle->getKey());
 });

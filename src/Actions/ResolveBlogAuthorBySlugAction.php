@@ -41,15 +41,15 @@ class ResolveBlogAuthorBySlugAction
         }
 
         $article = new Article;
-        $createdByColumn = $article->qualifyColumn($article->getCreatedByColumn());
+        $authorColumn = $article->qualifyColumn('author_id');
 
         $creatorIds = Article::query()
             ->published()
             ->where($article->qualifyColumn('site_id'), $site->getKey())
             ->whereRelation('translation', 'language_id', $language->getKey())
-            ->whereNotNull($createdByColumn)
+            ->whereNotNull($authorColumn)
             ->distinct()
-            ->pluck($createdByColumn)
+            ->pluck($authorColumn)
             ->all();
 
         if ($creatorIds === []) {

@@ -150,11 +150,11 @@ final class BlogFrontendRuntimeManifestContributor implements FrontendRuntimeMan
     {
         $site->loadMissing('siteDomain');
         BlogNavigationBridge::hydrateSiteNavigations($site);
-        $page->loadMissing(['creator', 'image.translations.language', 'pageUrl', 'tags', 'translation', 'blueprint']);
-        $creator = $page->getRelation('creator');
+        $page->loadMissing(['author', 'image.translations.language', 'pageUrl', 'tags', 'translation', 'blueprint']);
+        $articleAuthor = $page->getRelation('author');
 
-        if ($creator instanceof Model && method_exists($creator, 'profileImage')) {
-            $creator->loadMissing('profileImage.translations.language');
+        if ($articleAuthor instanceof Model && method_exists($articleAuthor, 'profileImage')) {
+            $articleAuthor->loadMissing('profileImage.translations.language');
         }
 
         $this->prepareFoundationThemeRuntimeData($context, $page, $site, $language);

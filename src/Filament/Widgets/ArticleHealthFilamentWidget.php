@@ -24,7 +24,7 @@ final class ArticleHealthFilamentWidget extends Widget implements CapellFilament
     protected static string $settingsKey = 'article_health';
 
     /** @var list<string> */
-    protected static array $rolesConfigKeys = ['developer', 'admin', 'super_admin'];
+    protected static array $rolesConfigKeys = ['administrator', 'super_admin'];
 
     protected string $view = 'capell-blog::filament.widgets.article-health';
 

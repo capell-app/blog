@@ -66,7 +66,7 @@ class Author extends AbstractPage
         $paginationPage = is_numeric($requestedPage) ? max(1, (int) $requestedPage) : 1;
 
         $article = new Article;
-        $createdByColumn = $article->qualifyColumn($article->getCreatedByColumn());
+        $authorColumn = $article->qualifyColumn('author_id');
         $authorId = $author->userId;
 
         $this->results = PageLoader::list(new PageListingRequestData(
@@ -80,8 +80,8 @@ class Author extends AbstractPage
             paginationKey: 'author-pages',
             cacheKeySuffix: 'authored-' . $authorId,
             morphModel: Article::class,
-            modifyQuery: function (Builder $query) use ($createdByColumn, $authorId): void {
-                $query->where($createdByColumn, $authorId);
+            modifyQuery: function (Builder $query) use ($authorColumn, $authorId): void {
+                $query->where($authorColumn, $authorId);
             },
         ));
 

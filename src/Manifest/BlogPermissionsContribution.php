@@ -27,7 +27,7 @@ final class BlogPermissionsContribution implements DeclaresPermissions, Extensio
      */
     public function permissions(): PermissionSetData
     {
-        /** @var array{contributes: list<array{class: string, subjects?: array<string, list<string>>}>} $manifest */
+        /** @var array{contributes: list<array{class: string, subjects?: array<string, list<string>>, defaultRoles?: array<string, array<string, list<string>>>}>} $manifest */
         $manifest = json_decode((string) file_get_contents(dirname(__DIR__, 2) . '/capell.json'), true, flags: JSON_THROW_ON_ERROR);
 
         foreach ($manifest['contributes'] as $contribution) {
@@ -42,6 +42,7 @@ final class BlogPermissionsContribution implements DeclaresPermissions, Extensio
                         key: self::permission($ability, $subject),
                         label: (string) __('capell-blog::permissions.labels.' . $ability, ['subject' => __('capell-blog::permissions.subjects.' . $subject)]),
                         group: (string) __('capell-blog::permissions.subjects.' . $subject),
+                        defaultRoles: $this->rolesGranting($contribution['defaultRoles'] ?? [], $subject, $ability),
                     );
                 }
             }
@@ -50,5 +51,17 @@ final class BlogPermissionsContribution implements DeclaresPermissions, Extensio
         }
 
         throw new RuntimeException('Blog permission descriptors are missing from the package manifest.');
+    }
+
+    /**
+     * @param  array<string, array<string, list<string>>>  $defaultRoles
+     * @return list<string>
+     */
+    private function rolesGranting(array $defaultRoles, string $subject, string $ability): array
+    {
+        return array_keys(array_filter(
+            $defaultRoles,
+            static fn (array $subjects): bool => in_array($ability, $subjects[$subject] ?? [], true),
+        ));
     }
 }

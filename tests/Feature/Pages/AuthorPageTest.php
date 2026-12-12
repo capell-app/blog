@@ -52,7 +52,7 @@ function blogAuthorArticle(Site $site, User $author, array $attributes = []): Ar
         ->withTranslations($site->languages, ['title' => $attributes['title'] ?? 'Authored Article'])
         ->create(['name' => $attributes['title'] ?? 'Authored Article', 'visible_from' => $attributes['visible_from'] ?? '2023-01-01']);
 
-    $article->forceFill(['created_by' => $author->getKey()])->saveQuietly();
+    $article->forceFill(['created_by' => $author->getKey(), 'author_id' => $author->getKey()])->saveQuietly();
 
     return $article->refresh();
 }
@@ -204,4 +204,21 @@ test('author archive renders without lazy loading page relations', function (): 
     } finally {
         EloquentModel::preventLazyLoading($previous);
     }
+});
+
+test('author archive lists an article under its chosen author and not under its creator', function (): void {
+    [$site, , $authorPage] = blogAuthorArchiveSurface();
+
+    $creator = User::factory()->create(['name' => 'Creator Person']);
+    $chosen = User::factory()->create(['name' => 'Chosen Writer']);
+
+    $article = blogAuthorArticle($site, $creator, ['title' => 'Handed Over Article']);
+    $article->forceFill(['author_id' => $chosen->getKey()])->saveQuietly();
+
+    get(blogAuthorArchiveUrl($authorPage, 'chosen-writer'))
+        ->assertOk()
+        ->assertSeeText('Handed Over Article');
+
+    get(blogAuthorArchiveUrl($authorPage, 'creator-person'))
+        ->assertNotFound();
 });

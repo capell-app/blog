@@ -14,7 +14,6 @@ use Capell\Blog\Filament\Configurators\Articles\ArticlePageConfigurator;
 use Capell\Blog\Filament\Resources\Articles\ArticleResource;
 use Capell\Blog\Filament\Resources\Articles\Pages\CreateArticle;
 use Capell\Blog\Filament\Resources\Articles\Pages\EditArticle;
-use Capell\Blog\Filament\Resources\Articles\Pages\ListArticles;
 use Capell\Blog\Models\Article;
 use Capell\Blog\Support\Creator\BlogCreator;
 use Capell\Core\Models\Language;
@@ -153,6 +152,8 @@ describe('from list article', function (): void {
 
         assertDatabaseHas(Article::class, [
             'name' => $newData->name,
+            'created_by' => auth()->id(),
+            'author_id' => auth()->id(),
         ]);
     });
 
@@ -228,10 +229,7 @@ test('the chosen article blueprint survives the complete create journey', functi
     $language = Language::factory()->create();
     $site = Site::factory()->recycle($language)->hasSiteDomains()->create();
 
-    livewire(ListArticles::class)
-        ->callAction('create', ['blueprint_id' => $alternative->id])
-        ->assertRedirect(ArticleResource::getUrl('create', ['type' => $alternative->key]));
-
+    // The list's New article form creates the article itself (ListArticlesTest); the full create page stays reachable by its address.
     livewire(CreateArticle::class, ['type' => $alternative->key])
         ->set('data.translations', [])
         ->fillForm([

@@ -44,14 +44,7 @@ class TagsSitemap extends AbstractSitemapPages
 
         $tagChildren = $this->getTagPages($tagPage);
 
-        $parent = $tagPage->parent;
-        if ($parent === null) {
-            return $tagChildren;
-        }
-
-        $node = SitemapChainBuilder::build($parent, children: $tagChildren, withEditUrl: $this->withEditUrl);
-
-        return collect([$node]);
+        return SitemapChainBuilder::buildFromNearestPageWithUrl($tagPage->parent, $tagChildren, withEditUrl: $this->withEditUrl);
     }
 
     public function format(Page $tagPage, Tag $tag): SitemapPageData
@@ -66,7 +59,7 @@ class TagsSitemap extends AbstractSitemapPages
     }
 
     /**
-     * @return Collection<array-key, mixed>
+     * @return Collection<int, SitemapPageData>
      */
     private function getTagPages(Page $tagPage): Collection
     {

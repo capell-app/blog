@@ -19,7 +19,7 @@ function blogAuthorResolutionArticle(Site $site, User $author, array $attributes
         ->withTranslations($site->languages, ['title' => $attributes['title'] ?? 'Authored Article'])
         ->create(['visible_from' => $attributes['visible_from'] ?? '2023-01-01']);
 
-    $article->forceFill(['created_by' => $author->getKey()])->saveQuietly();
+    $article->forceFill(['created_by' => $author->getKey(), 'author_id' => $author->getKey()])->saveQuietly();
 
     return $article->refresh();
 }
@@ -132,4 +132,20 @@ it('does not resolve a stable slug whose token belongs to an author without publ
     blogAuthorResolutionArticle($site, $author);
 
     expect(ResolveBlogAuthorBySlugAction::run(BlogAuthorData::stableSlugFor((int) $silent->getKey(), 'Silent Writer'), $site, $language))->toBeNull();
+});
+
+it('resolves the chosen author and not the record creator', function (): void {
+    $language = Language::factory()->create();
+    $site = Site::factory()->recycle($language)->withTranslations()->create();
+    $creator = User::factory()->create(['name' => 'Creator Person']);
+    $chosen = User::factory()->create(['name' => 'Chosen Writer']);
+
+    $article = blogAuthorResolutionArticle($site, $creator);
+    $article->forceFill(['author_id' => $chosen->getKey()])->saveQuietly();
+
+    $resolved = ResolveBlogAuthorBySlugAction::run('chosen-writer', $site, $language);
+    assert($resolved instanceof BlogAuthorData);
+
+    expect($resolved->userId)->toBe((int) $chosen->getKey())
+        ->and(ResolveBlogAuthorBySlugAction::run('creator-person', $site, $language))->toBeNull();
 });

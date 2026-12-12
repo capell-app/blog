@@ -108,13 +108,26 @@ it('puts the author and last update on Atom entries', function (): void {
     $fixture = scheduledBlogFixture();
     $author = User::factory()->create(['name' => 'Ada Lovelace']);
     $article = $fixture['make'](['name' => 'Live', 'visible_from' => now()->subDays(2)]);
-    $article->forceFill(['created_by' => $author->getKey(), 'updated_at' => now()->subHour()])->saveQuietly();
+    $article->forceFill(['created_by' => $author->getKey(), 'author_id' => $author->getKey(), 'updated_at' => now()->subHour()])->saveQuietly();
 
     $xml = get('https://example.com/blog/feed.atom')->assertOk()->content();
 
     expect($xml)->toContain('<author><name>Ada Lovelace</name></author>')
         ->toContain('<published>')
         ->toContain('<updated>' . $article->refresh()->updated_at?->toAtomString() . '</updated>');
+});
+
+it('credits the chosen author on Atom entries, not the record creator', function (): void {
+    $fixture = scheduledBlogFixture();
+    $creator = User::factory()->create(['name' => 'Creator Person']);
+    $chosen = User::factory()->create(['name' => 'Chosen Writer']);
+    $article = $fixture['make'](['name' => 'Live', 'visible_from' => now()->subDays(2)]);
+    $article->forceFill(['created_by' => $creator->getKey(), 'author_id' => $chosen->getKey()])->saveQuietly();
+
+    $xml = get('https://example.com/blog/feed.atom')->assertOk()->content();
+
+    expect($xml)->toContain('<author><name>Chosen Writer</name></author>')
+        ->not->toContain('Creator Person');
 });
 
 it('honours the configured feed limit', function (): void {

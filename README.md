@@ -9,8 +9,8 @@ Setting it up is a short job for whoever looks after your website. It creates th
 Months later, a reader after your spring news can open April's page for every post from that month, or click a tag to see everything on one subject.
 
 - **Price and availability:** Check current availability and price on the [Capell Marketplace listing](https://capell.app/marketplace/extensions/blog).
-- **Licence:** Check the licence terms on the [Capell Marketplace listing](https://capell.app/marketplace/extensions/blog).
-- **Requires:** `PHP ^8.4`, `capell-app/admin ^1.0.66`, `capell-app/content-sections ^1.0`, `capell-app/core ^1.0.87`, `capell-app/discovery-foundation ^1.0`, `capell-app/frontend ^1.0.79`, `capell-app/html-cache ^1.0`, `capell-app/layout-builder ^1.0`, `capell-app/tags ^1.0`, `capell-app/theme-foundation ^1.0`.
+- **Licence:** Published under MIT in `composer.json`.
+- **Requires:** `PHP ^8.4`, `capell-app/admin ^1.0.92`, `capell-app/content-sections ^1.0`, `capell-app/core ^1.0.92`, `capell-app/discovery-foundation ^1.0`, `capell-app/frontend ^1.0.79`, `capell-app/html-cache ^1.0`, `capell-app/layout-builder ^1.0`, `capell-app/tags ^1.0`, `capell-app/theme-foundation ^1.0`.
 - **Install:** `composer require capell-app/blog`.
 
 ## Quick Start

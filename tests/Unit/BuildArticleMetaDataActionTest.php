@@ -47,7 +47,7 @@ it('exposes article reading and schema metadata', function (): void {
 
     $content = '<p>' . implode(' ', array_fill(0, 401, 'word')) . '</p>';
     $article->translation()->update(['content' => $content]);
-    $article->load(['creator', 'translation']);
+    $article->load(['author', 'translation']);
 
     $data = BuildArticleMetaDataAction::run(
         page: $article,

@@ -76,7 +76,7 @@ class ListArticlesFilamentWidget extends BaseWidget
 
                     return $model::query()
                         ->with([
-                            'creator',
+                            'author',
                             'editor',
                             'site.siteDomains',
                             'translations.language',

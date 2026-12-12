@@ -68,7 +68,7 @@ describe('blog capell.json manifest', function (): void {
             ->toHaveKey('capell-app/layout-builder');
     });
 
-    it('is available as a free proprietary publishing package', function () use ($blogManifest, $blogComposerManifest): void {
+    it('is available as a free MIT-licensed publishing package', function () use ($blogManifest, $blogComposerManifest): void {
         $manifest = $blogManifest();
         $composerManifest = $blogComposerManifest();
 
@@ -78,7 +78,7 @@ describe('blog capell.json manifest', function (): void {
             ->and($manifest['commercial']['proposedLicense'])->toBe('free')
             ->and($manifest['commercial']['supportPolicy'])->toBe('priority')
             ->and($manifest['commercial']['privateDocsRequested'])->toBeTrue()
-            ->and($composerManifest['license'])->toBe('proprietary');
+            ->and($composerManifest['license'])->toBe('MIT');
     });
 
     it('requires Tags for article tagging', function () use ($blogManifest, $blogComposerManifest): void {
@@ -118,11 +118,9 @@ describe('blog capell.json manifest', function (): void {
             ->filter()
             ->values();
 
-        expect($manifest['dependencies']['requires'])
-            ->not->toContain(...$premiumPackageNames->all());
-
         foreach ($premiumPackageNames as $premiumPackageName) {
-            expect($composerManifest['require'])->not->toHaveKey($premiumPackageName);
+            expect($manifest['dependencies']['requires'])->not->toContain($premiumPackageName)
+                ->and($composerManifest['require'])->not->toHaveKey($premiumPackageName);
         }
     });
 
@@ -294,4 +292,19 @@ describe('blog capell.json manifest', function (): void {
             ->and(class_implements(BlogConsoleCommandsContribution::class))->toContain(ExtensionContribution::class)
             ->and(class_implements(BlogHealthCheck::class))->toContain(ChecksExtensionHealth::class);
     });
+});
+
+it('grants the editor and author roles the article abilities a writer needs, and nothing destructive', function (): void {
+    // Catches: a writer role that holds Page permissions but no Article ones, so Articles never reaches their sidebar.
+    $defaults = collect((new BlogPermissionsContribution)->permissions()->permissions)
+        ->mapWithKeys(fn ($permission): array => [$permission->key => $permission->defaultRoles]);
+
+    expect($defaults['ViewAny:Article'])->toBe(['editor', 'author'])
+        ->and($defaults['View:Article'])->toBe(['editor', 'author'])
+        ->and($defaults['Create:Article'])->toBe(['editor', 'author'])
+        ->and($defaults['Update:Article'])->toBe(['editor', 'author'])
+        ->and($defaults['Delete:Article'])->toBe([])
+        ->and($defaults['ForceDelete:Article'])->toBe([])
+        ->and($defaults['Restore:Article'])->toBe([])
+        ->and($defaults['ViewAny:Tag'])->toBe([]);
 });

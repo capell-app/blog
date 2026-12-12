@@ -31,7 +31,7 @@ final class BlogResultItemData extends Data
         $pageUrl = self::loadedRelation($item, 'pageUrl');
 
         return new self(
-            author: self::loadedRelation($item, 'creator'),
+            author: self::loadedRelation($item, 'author'),
             image: $image,
             url: is_string($pageUrl?->getAttribute('url')) && $pageUrl->getAttribute('url') !== ''
                 ? (string) $pageUrl->getAttribute('full_url')
