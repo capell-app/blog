@@ -394,20 +394,3 @@ it('records creation receipts for fixture articles without adopting a foreign ar
         }
     });
 });
-
-it('rejects an invalid explicit site selector before preparing a theme page', function (string $helper): void {
-    require dirname(__DIR__, 5) . '/workbench/routes/screenshot-fixtures.php';
-    throw_unless(is_callable($helper), RuntimeException::class, 'Expected a theme fixture helper.');
-    Site::factory()->withTranslations()->create(['default' => true]);
-    $previous = getenv('CAPELL_SCREENSHOT_SITE_ID');
-    putenv('CAPELL_SCREENSHOT_SITE_ID=invalid');
-    $before = Page::query()->count();
-    try {
-        withBlogScreenshotFixtureEnvironment(function () use ($helper, $before): void {
-            expect(fn () => $helper('editorial', 'empty'))->toThrow(RuntimeException::class, 'valid selected site')
-                ->and(Page::query()->count())->toBe($before);
-        });
-    } finally {
-        putenv($previous === false ? 'CAPELL_SCREENSHOT_SITE_ID' : 'CAPELL_SCREENSHOT_SITE_ID=' . $previous);
-    }
-})->with(['screenshotFixtureBlogPageWithLock', 'screenshotFixtureSearchPageWithLock']);

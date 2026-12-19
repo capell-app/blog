@@ -7,6 +7,13 @@ return [
         'heading' => 'Diese Artikel löschen?',
         'description' => 'Dadurch wird jeder ausgewählte Artikel aus den öffentlichen Blog-Listen und Feeds entfernt, und seine Adresse lässt sich für Besucher nicht mehr laden (404). Sie können die Artikel über den Filter „Gelöschte Datensätze“ wiederherstellen.',
     ],
+    'duplicate' => [
+        'label' => 'Als neuen Entwurf duplizieren',
+        'heading' => 'Diesen Artikel duplizieren?',
+        'description' => 'Es wird eine Kopie als Entwurf mit eigenem Namen und eigener URL erstellt. Sie hat kein Veröffentlichungs- oder Enddatum.',
+        'submit' => 'Duplizieren',
+        'done' => 'Entwurf erstellt: :name',
+    ],
     'delete_modal' => [
         'heading' => 'Diesen Artikel löschen?',
         'description' => 'Dadurch wird der Artikel aus den öffentlichen Blog-Listen und Feeds entfernt, und seine Adresse lässt sich für Besucher nicht mehr laden (404). Sie können ihn über den Filter „Gelöschte Datensätze“ wiederherstellen.',

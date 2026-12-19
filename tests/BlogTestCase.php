@@ -27,6 +27,7 @@ use Capell\Tags\Models\Tag;
 use Capell\Tags\Providers\AdminServiceProvider as TagsAdminServiceProvider;
 use Capell\Tags\Providers\TagsServiceProvider;
 use Capell\Tests\AbstractTestCase;
+use Capell\Tests\Support\ManifestProviders;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Blade;
@@ -68,11 +69,9 @@ class BlogTestCase extends AbstractTestCase
     {
         return [
             ...parent::getPackageProviders($app),
-            ContentSectionsServiceProvider::class,
             AdminServiceProvider::class,
             InsightsServiceProvider::class,
-            BlockLibraryServiceProvider::class,
-            LayoutBuilderServiceProvider::class,
+            ...ManifestProviders::for('layout-builder'),
             FrontendServiceProvider::class,
             DiscoveryFoundationServiceProvider::class,
             HtmlCacheServiceProvider::class,

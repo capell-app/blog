@@ -53,7 +53,7 @@ final class ArticleStatusTilesWidget extends StatsOverviewWidget
             ? [ArticlePagesTable::NEEDS_ATTENTION_FILTER => ['isActive' => true]]
             : [ArticlePagesTable::PUBLISH_STATUS_FILTER => ['value' => PublishVisibilityStateEnum::from($tile)->value]];
 
-        return $this->listResource()::getUrl('index') . '?' . http_build_query(['tableFilters' => $filters]);
+        return $this->listResource()::getUrl('index') . '?' . http_build_query(['filters' => $filters]);
     }
 
     /** @return array<int, Stat> */

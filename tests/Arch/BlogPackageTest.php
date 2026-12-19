@@ -72,8 +72,6 @@ it('keeps blog package references inside the blog source package except intentio
     $intentionalBridgePaths = [
         'packages/comments/src/Bridges/Blog/CommentsBlogBridge.php',
         'packages/seo-suite/src/Bridges/Blog/BlogSeoAuditResourceHeaderActionExtender.php',
-        'packages/theme-liquid-glass/src/Enums/WidgetComponentEnum.php',
-        'packages/theme-liquid-glass/src/LiquidGlassThemeServiceProvider.php',
         'packages/voyager-importer/src/Bridges/VoyagerBlogBridge.php',
     ];
     $violations = [];

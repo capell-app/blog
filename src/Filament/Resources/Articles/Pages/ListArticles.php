@@ -126,6 +126,16 @@ class ListArticles extends ListPages
         return __('capell-blog::generic.articles_info');
     }
 
+    /**
+     * The article resource's own widgets, setup alerts first, without the page status tiles
+     * the Pages list adds: those count pages, and the article tiles replace them.
+     */
+    #[Override]
+    protected function getHeaderWidgets(): array
+    {
+        return static::getResource()::getWidgets();
+    }
+
     #[Override]
     protected function getActions(): array
     {

@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Capell\Admin\Filament\ListKit\Widgets\ListKitStatsWidget;
 use Capell\Admin\Filament\Resources\Pages\Widgets\ListPageAlertsWidget;
 use Capell\Blog\Actions\BuildArticlePostingRhythmAction;
 use Capell\Blog\Actions\UpdateArticleTagsAction;
@@ -92,7 +93,29 @@ test('the articles list shows article tiles, rhythm and SEO instead of the page 
         ArticleSeoOverviewWidget::class,
     ]);
 
-    livewire(ListArticles::class)->assertSuccessful();
+    Article::factory()->withTranslations()->count(2)->create(['visible_from' => '2126-09-15 12:00:00']);
+    Article::factory()->withTranslations()->count(3)->create(['visible_from' => '2026-09-01 00:00:00']);
+
+    // Render the header widgets inside the list, as the browser's lazy load does, so a
+    // header widget that cannot count articles fails the page here.
+    Livewire\Livewire::withoutLazyLoading();
+
+    $html = livewire(ListArticles::class)
+        ->assertSuccessful()
+        ->assertSeeLivewire(ArticleStatusTilesWidget::class) // @phpstan-ignore method.notFound
+        ->assertSeeLivewire(ArticlePostingRhythmWidget::class)
+        ->assertSeeLivewire(ArticleSeoOverviewWidget::class)
+        ->assertDontSeeLivewire(ListKitStatsWidget::class)
+        ->html();
+
+    preg_match_all('/fi-wi-stats-overview-stat-label">\s*(.*?)\s*<.*?fi-wi-stats-overview-stat-value">\s*(.*?)\s*</s', $html, $tiles, PREG_SET_ORDER);
+
+    expect(array_map(static fn (array $tile): string => html_entity_decode($tile[1]) . ': ' . html_entity_decode($tile[2]), $tiles))->toBe([
+        'Drafts: 2',
+        'Scheduled: 0',
+        'Published: 3',
+        'Needs attention: 5',
+    ]);
 });
 
 test('status tiles count articles only and each opens the matching filter', function (): void {
@@ -114,8 +137,13 @@ test('status tiles count articles only and each opens the matching filter', func
 
     livewire(ArticleStatusTilesWidget::class)->assertSee('Next goes live 20 Sep 2026, 09:30');
 
-    parse_str((string) parse_url($tiles->filterUrl('scheduled'), PHP_URL_QUERY), $query);
-    expect($query['tableFilters'])->toBe([ArticlePagesTable::PUBLISH_STATUS_FILTER => ['value' => 'scheduled']]);
+    // Each tile's link opens the articles list narrowed to exactly the articles it counts.
+    foreach (['draft', 'scheduled', 'published', 'needs_attention'] as $tile) {
+        parse_str((string) parse_url($tiles->filterUrl($tile), PHP_URL_QUERY), $query);
+
+        Livewire\Livewire::withQueryParams($query)->test(ListArticles::class)
+            ->assertCountTableRecords($counts[$tile]);
+    }
 
     livewire(ListArticles::class)
         ->filterTable(ArticlePagesTable::PUBLISH_STATUS_FILTER, 'draft')
@@ -142,7 +170,11 @@ test('needs attention flags a missing image, excerpt or SEO description', functi
         ->assertCanNotSeeTableRecords([$ready]);
 
     parse_str((string) parse_url((new ArticleStatusTilesWidget)->filterUrl('needs_attention'), PHP_URL_QUERY), $query);
-    expect($query['tableFilters'])->toBe([ArticlePagesTable::NEEDS_ATTENTION_FILTER => ['isActive' => '1']]);
+
+    Livewire\Livewire::withQueryParams($query)->test(ListArticles::class)
+        ->assertCountTableRecords(3)
+        ->assertCanSeeTableRecords([$noImage, $noExcerpt, $noDescription])
+        ->assertCanNotSeeTableRecords([$ready]);
 });
 
 test('rows show the featured image, author, excerpt and clickable tag chips', function (): void {

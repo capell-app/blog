@@ -54,6 +54,18 @@ return [
         'author_hint' => 'Wird als Autorenzeile und auf der Autorenseite angezeigt.',
         'checklist' => 'Bereit zur Veröffentlichung',
         'checklist_hint' => 'Optional. Sie können ohne diese Angaben veröffentlichen, aber Leser und Suchmaschinen sehen sie.',
+        'length' => 'Länge',
+        'length_value' => ':words · :minutes',
+        'words' => ':count Wort|:count Wörter',
+        'reading_time' => ':count Min. Lesezeit',
+        'no_text' => 'Noch kein Text',
+        'preview' => [
+            'label' => 'Such- und Social-Vorschau',
+            'hint' => 'So sieht der Artikel in einem Suchergebnis oder einem geteilten Link aus, abgeleitet aus SEO-Titel, SEO-Beschreibung und Beitragsbild.',
+            'none' => 'Noch keine SEO-Beschreibung.',
+            'title_cut' => 'Der Titel wird nach :count Zeichen abgeschnitten.',
+            'description_cut' => 'Die Beschreibung wird nach :count Zeichen abgeschnitten.',
+        ],
         'done' => 'erledigt',
         'missing' => 'fehlt',
         'items' => [
