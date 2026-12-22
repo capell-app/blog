@@ -1,7 +1,8 @@
+{{-- @blaze-standard-compiler: a class component renders this view directly. --}}
 <div
     @class([
     'capell-article-meta article-meta mt-10 flex flex-col gap-5 md:flex-row md:items-center md:justify-between',
-    'border-y border-slate-200 py-6' => $withAuthor && $author,
+    'border-y border-slate-200 py-6 dark:border-[var(--foundation-border)]' => $withAuthor && $author,
     'pt-2' => ! ($withAuthor && $author) && $tags->isNotEmpty(),
 ])
 >

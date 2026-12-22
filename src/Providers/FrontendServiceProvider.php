@@ -160,7 +160,7 @@ final class FrontendServiceProvider extends ServiceProvider
             extension: new ArticleMetaRenderHook,
             owner: 'capell-app/blog',
             key: 'article-meta',
-            cacheSafe: false,
+            cacheSafe: true,
         );
 
         $registrar->contribute(
@@ -195,7 +195,7 @@ final class FrontendServiceProvider extends ServiceProvider
             extension: new AfterTitleRenderHook,
             owner: 'capell-app/blog',
             key: 'after-title',
-            cacheSafe: false,
+            cacheSafe: true,
         );
     }
 

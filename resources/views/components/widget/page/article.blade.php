@@ -1,3 +1,4 @@
+{{-- @blaze-standard-compiler: a class component renders this view directly. --}}
 @php
     use Capell\Frontend\Enums\RenderHookLocation;
     use Capell\Frontend\Support\Render\RenderHookRegistry;
@@ -57,7 +58,7 @@
     <article class="grid gap-12">
         @if ($blogUrl || $homeUrl)
             <nav
-                class="breadcrumbs text-sm text-slate-500"
+                class="breadcrumbs text-sm text-slate-500 dark:text-[var(--foundation-muted-fg)]"
                 aria-label="{{ __('capell-frontend::generic.breadcrumbs') }}"
             >
                 <ol class="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -76,7 +77,7 @@
                     @if ($blogUrl)
                         <li
                             aria-hidden="true"
-                            class="text-slate-300"
+                            class="text-slate-300 dark:text-[var(--foundation-muted-fg)]"
                         >
                             /
                         </li>
@@ -93,13 +94,13 @@
 
                     <li
                         aria-hidden="true"
-                        class="text-slate-300"
+                        class="text-slate-300 dark:text-[var(--foundation-muted-fg)]"
                     >
                         /
                     </li>
                     <li
                         aria-current="page"
-                        class="line-clamp-1 text-slate-600"
+                        class="line-clamp-1 text-slate-600 dark:text-[var(--foundation-muted-fg)]"
                     >
                         {{ $articleRenderData->title }}
                     </li>
@@ -110,10 +111,10 @@
         <header>
             <div class="max-w-4xl">
                 <div
-                    class="mb-5 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-slate-500"
+                    class="mb-5 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-slate-500 dark:text-[var(--foundation-muted-fg)]"
                 >
                     <span
-                        class="text-primary text-xs font-semibold tracking-[0.12em] uppercase"
+                        class="text-primary text-xs font-semibold tracking-[0.12em] uppercase dark:text-[var(--foundation-heading-fg)]"
                     >
                         {{ __('capell-blog::generic.article') }}
                     </span>
@@ -127,18 +128,18 @@
                 </div>
 
                 <{{ $headingTag }}
-                    class="max-w-4xl text-4xl leading-[1.05] font-semibold text-balance text-slate-950 md:text-6xl"
+                    class="max-w-4xl text-4xl leading-[1.05] font-semibold text-balance text-slate-950 dark:text-[var(--foundation-heading-fg)] md:text-6xl"
                 >
                     {{ $articleRenderData->title }}
                 </{{ $headingTag }}>
 
                 @if ($summary)
-                    <p class="mt-6 max-w-3xl text-xl leading-9 text-slate-600">{{ $summary }}</p>
+                    <p class="mt-6 max-w-3xl text-xl leading-9 text-slate-600 dark:text-[var(--foundation-muted-fg)]">{{ $summary }}</p>
                 @endif
 
                 @if ($articleImage)
                     <figure
-                        class="mt-10 overflow-hidden rounded-lg border border-slate-200 bg-slate-100 shadow-[0_24px_70px_rgb(15_23_42_/_0.12)]"
+                        class="mt-10 overflow-hidden rounded-lg border border-slate-200 bg-slate-100 dark:border-[var(--foundation-border)] dark:bg-[var(--foundation-muted-bg)] shadow-[0_24px_70px_rgb(15_23_42_/_0.12)]"
                     >
                         <img
                             src="{{ $articleImage->getUrl() }}"
@@ -152,7 +153,7 @@
 
         <div class="grid max-w-3xl">
             <x-capell::content
-                class="capell-blog-article-content prose-headings:text-slate-950 prose-a:text-primary prose-p:leading-8 text-lg text-slate-700"
+                class="capell-blog-article-content prose-headings:text-slate-950 dark:prose-headings:text-[var(--foundation-heading-fg)] prose-a:text-primary prose-p:leading-8 text-lg text-slate-700 dark:text-[var(--foundation-heading-fg)]"
                 :$containerKey
                 :image="null"
                 :heading-size="$headingSize"
@@ -200,7 +201,7 @@
 
         @if ($withNextPrev && ($hasPreviousArticleLink || $hasNextArticleLink))
             <nav
-                class="neighbor-links grid max-w-4xl gap-8 border-t border-slate-200 pt-8 md:grid-cols-2"
+                class="neighbor-links grid max-w-4xl gap-8 border-t border-slate-200 dark:border-[var(--foundation-border)] pt-8 md:grid-cols-2"
                 aria-label="{{ __('capell-blog::generic.article_navigation') }}"
             >
                 @if ($hasPreviousArticleLink)
@@ -211,18 +212,18 @@
                         @wireNavigate
                     >
                         <span
-                            class="text-xs font-semibold tracking-[0.12em] text-slate-500 uppercase"
+                            class="text-xs font-semibold tracking-[0.12em] text-slate-500 dark:text-[var(--foundation-muted-fg)] uppercase"
                         >
                             {{ __('capell-blog::generic.previous_article') }}
                         </span>
                         <span
-                            class="group-hover:text-primary group-focus:text-primary mt-3 text-lg leading-snug font-semibold text-slate-950 transition"
+                            class="group-hover:text-primary group-focus:text-primary mt-3 text-lg leading-snug font-semibold text-slate-950 dark:text-[var(--foundation-heading-fg)] transition"
                         >
                             {{ strip_tags($articleRenderData->previous->label) }}
                         </span>
                         @if ($articleRenderData->previous->summary)
                             <span
-                                class="mt-2 line-clamp-2 text-sm leading-6 text-slate-500"
+                                class="mt-2 line-clamp-2 text-sm leading-6 text-slate-500 dark:text-[var(--foundation-muted-fg)]"
                             >
                                 {{ strip_tags($articleRenderData->previous->summary) }}
                             </span>
@@ -241,18 +242,18 @@
                         @wireNavigate
                     >
                         <span
-                            class="text-xs font-semibold tracking-[0.12em] text-slate-500 uppercase"
+                            class="text-xs font-semibold tracking-[0.12em] text-slate-500 dark:text-[var(--foundation-muted-fg)] uppercase"
                         >
                             {{ __('capell-blog::generic.next_article') }}
                         </span>
                         <span
-                            class="group-hover:text-primary group-focus:text-primary mt-3 text-lg leading-snug font-semibold text-slate-950 transition"
+                            class="group-hover:text-primary group-focus:text-primary mt-3 text-lg leading-snug font-semibold text-slate-950 dark:text-[var(--foundation-heading-fg)] transition"
                         >
                             {{ strip_tags($articleRenderData->next->label) }}
                         </span>
                         @if ($articleRenderData->next->summary)
                             <span
-                                class="mt-2 line-clamp-2 text-sm leading-6 text-slate-500"
+                                class="mt-2 line-clamp-2 text-sm leading-6 text-slate-500 dark:text-[var(--foundation-muted-fg)]"
                             >
                                 {{ strip_tags($articleRenderData->next->summary) }}
                             </span>

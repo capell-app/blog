@@ -168,7 +168,10 @@ class BlogCreator
                 'language_id' => $language->id,
             ], [
                 'title' => __('capell-blog::generic.author_page_title'),
-                'meta' => ['slug' => self::AUTHOR_PAGE_SLUG],
+                'meta' => [
+                    'description' => __('capell-blog::generic.author_meta_description'),
+                    'slug' => self::AUTHOR_PAGE_SLUG,
+                ],
             ]);
         }
 
@@ -309,7 +312,10 @@ class BlogCreator
                 'language_id' => $language->id,
             ], [
                 'title' => __('capell-blog::generic.tag_page_title'),
-                'meta' => ['slug' => '*'],
+                'meta' => [
+                    'description' => __('capell-blog::generic.tag_meta_description'),
+                    'slug' => '*',
+                ],
             ]);
         });
 
@@ -364,6 +370,7 @@ class BlogCreator
                 'title' => __('capell-blog::generic.tags_page_title'),
                 'content' => '<p>' . __('capell-blog::generic.tags_page_description') . '</p>',
                 'meta' => [
+                    'description' => __('capell-blog::generic.tags_meta_description'),
                     'label' => __('capell-blog::generic.tags'),
                     'slug' => 'tags',
                 ],
@@ -430,7 +437,7 @@ class BlogCreator
             ], [
                 'title' => __('capell-blog::generic.blog_archive_title'),
                 'meta' => [
-                    'description' => __('capell-blog::generic.archive'),
+                    'description' => __('capell-blog::generic.archive_meta_description'),
                     'slug' => '*',
                 ],
             ]);
@@ -880,7 +887,7 @@ class BlogCreator
                 'content' => sprintf('<p>%s</p>', __('capell-blog::public.blog_archives_description')),
                 'meta' => [
                     'title' => __('capell-blog::generic.blog_archives_title'),
-                    'description' => __('capell-blog::generic.archives'),
+                    'description' => __('capell-blog::generic.archives_meta_description'),
                     'slug' => str(__('capell-blog::generic.archives'))->slug(),
                 ],
             ]);
@@ -1160,6 +1167,7 @@ class BlogCreator
             // translation's title, content and slug, and may have retired or
             // redirected its URL deliberately.
             $defaults = [
+                'description' => __('capell-blog::generic.blog_meta_description'),
                 'hero_title' => __('capell-blog::generic.blog'),
                 'label' => __('capell-blog::generic.blog'),
                 'no_results' => __('capell-blog::messages.no_articles_found'),

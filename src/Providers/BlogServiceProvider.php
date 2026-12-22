@@ -7,6 +7,7 @@ namespace Capell\Blog\Providers;
 use Capell\Blog\Actions\AssignExampleArticleImageAction;
 use Capell\Blog\Actions\ClearBlogContentCacheAction;
 use Capell\Blog\Actions\ClearBlogTagCacheAction;
+use Capell\Blog\Actions\ClearMergedTagCacheAction;
 use Capell\Blog\Actions\PrepareBlogFooterRenderDataAction;
 use Capell\Blog\Actions\SanitizeBlogHtmlAction;
 use Capell\Blog\Bridges\PublishingStudio\BlogPublishingStudioBridge;
@@ -40,12 +41,14 @@ use Capell\Core\Support\Renderables\RenderableRegistry;
 use Capell\DiscoveryFoundation\Contracts\PublicUrlContributor;
 use Capell\Frontend\Contracts\FrontendRuntimeManifestContributor;
 use Capell\Frontend\Events\FrontendRenderPreparing;
+use Capell\HtmlCache\Support\Cache\HtmlCacheWatchedModels;
 use Capell\LayoutBuilder\Contracts\LayoutSidebarWidgetContributor;
 use Capell\Tags\Models\Tag;
 use Capell\Tags\Support\TagModelRegistrar;
 use Composer\InstalledVersions;
 use Illuminate\Console\Events\CommandFinished;
 use Illuminate\Console\Events\CommandStarting;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphToMany;
 use Illuminate\Foundation\Console\AboutCommand;
@@ -53,6 +56,7 @@ use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
+use InvalidArgumentException;
 use Livewire\Livewire;
 use Override;
 use Spatie\LaravelPackageTools\Package;
@@ -121,6 +125,7 @@ final class BlogServiceProvider extends AbstractPackageServiceProvider
             ->registerFrontendRuntimeManifestContributors()
             ->registerFrontendRenderPreparation()
             ->registerCacheInvalidationDependencies()
+            ->registerAuthorCacheInvalidation()
             ->registerTranslationEvents()
             ->registerTagCacheEvents()
             ->registerArticleMediaCacheEvents()
@@ -367,6 +372,30 @@ final class BlogServiceProvider extends AbstractPackageServiceProvider
         return $this;
     }
 
+    /**
+     * Pages show the author's name and bio, so a change to either clears the
+     * stored pages that recorded that author. This runs wherever the author is
+     * edited, not only when a public page boots.
+     */
+    private function registerAuthorCacheInvalidation(): self
+    {
+        if (! CapellCore::isPackageAvailable('capell-app/html-cache') || ! $this->app->bound(HtmlCacheWatchedModels::class)) {
+            return $this;
+        }
+
+        $userClass = (new Article)->getUserClass();
+
+        if ($userClass !== '' && is_subclass_of($userClass, Model::class)) {
+            try {
+                $this->app->make(HtmlCacheWatchedModels::class)->watch($userClass, ['name', 'bio']);
+            } catch (InvalidArgumentException) {
+                // An app that registers its user model with Capell already has its changes clear the pages.
+            }
+        }
+
+        return $this;
+    }
+
     private function registerCacheInvalidationDependencies(): self
     {
         $registry = $this->app->make(CacheDependencyRegistry::class);
@@ -394,6 +423,12 @@ final class BlogServiceProvider extends AbstractPackageServiceProvider
         });
         Tag::updating(function (Tag $tag): void {
             ClearBlogTagCacheAction::run($tag);
+        });
+        // A merge records the merged tags' addresses on the kept tag, then moves their articles onto it.
+        Tag::updated(function (Tag $tag): void {
+            if ($tag->wasChanged('merged_slug_aliases')) {
+                ClearMergedTagCacheAction::run($tag);
+            }
         });
         Tag::deleting(function (Tag $tag): void {
             ClearBlogTagCacheAction::run($tag);

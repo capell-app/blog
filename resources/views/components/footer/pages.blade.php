@@ -1,9 +1,10 @@
+{{-- @blaze-standard-compiler: a class component renders this view directly. --}}
 @props([
     'headingClass',
     'pages',
 ])
 
-<div {{ $attributes->class(['footer-pages xl:w-[25%]']) }}>
+<div {{ $attributes->class(['footer-pages']) }}>
     <div class="{{ $headingClass }} mb-4">{{ __('Recent Articles') }}</div>
     <div class="space-y-3 lg:space-y-4">
         @forelse ($pages as $page)

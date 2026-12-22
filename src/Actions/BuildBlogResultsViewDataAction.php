@@ -8,6 +8,7 @@ use Capell\Blog\Data\BlogResultItemData;
 use Capell\Blog\Data\BlogResultsViewData;
 use Capell\Blog\Models\Article;
 use Capell\Core\Enums\AssetComponentEnum;
+use Capell\Frontend\Contracts\RenderedModelTracker;
 use Capell\Frontend\Facades\Frontend;
 use Capell\Frontend\Support\View\PublicModelMeta;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -61,8 +62,17 @@ final class BuildBlogResultsViewDataAction
 
         // The core hydrator loads the record creator; the byline shows the chosen author.
         $items->filter(fn (mixed $item): bool => $item instanceof Article)->pipe(
-            fn (Collection $articles) => (new EloquentCollection($articles->values()->all()))->loadMissing('author'),
+            fn (Collection $articles) => new EloquentCollection($articles->values()->all())->loadMissing('author'),
         );
+
+        // The byline shows the author's name, so a cached page must be cleared when that person is renamed.
+        foreach ($items as $item) {
+            $author = $item instanceof Article ? $item->getRelation('author') : null;
+
+            if ($author instanceof Model) {
+                resolve(RenderedModelTracker::class)->track($author);
+            }
+        }
 
         return array_values($items
             ->map(fn (mixed $item): BlogResultItemData => $item instanceof Model

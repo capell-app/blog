@@ -1,3 +1,4 @@
+{{-- @blaze-standard-compiler: a class component renders this view directly. --}}
 @props([
     'container',
     'containerKey',

@@ -75,4 +75,10 @@ return [
     'tags_page' => 'Tags Page',
     'tags_page_description' => 'Browse by tag to explore related topics and content.',
     'tags_page_title' => 'Tags',
+    'archive_meta_description' => 'Articles published in a single month, newest first.',
+    'archives_meta_description' => 'Browse past blog articles by month and year.',
+    'author_meta_description' => 'Articles written by this author.',
+    'blog_meta_description' => 'Read our latest articles, news and guides.',
+    'tag_meta_description' => 'Articles filed under this tag.',
+    'tags_meta_description' => 'Browse blog articles by tag to find related topics.',
 ];

@@ -91,6 +91,7 @@ it('fills missing blog defaults without reclaiming a detached redirect', functio
         ->title->toBe('Journal')
         ->content->toBe('<p>Site-owned introduction.</p>')
         ->meta->toBe([
+            'description' => __('capell-blog::generic.blog_meta_description'),
             'hero_title' => null,
             'label' => __('capell-blog::generic.blog'),
             'no_results' => __('capell-blog::messages.no_articles_found'),
@@ -148,6 +149,7 @@ it('keeps fresh blog installation defaults and canonical URL unchanged', functio
         ->title->toBe(__('capell-blog::generic.blog'))
         ->content->toBe('')
         ->meta->toBe([
+            'description' => __('capell-blog::generic.blog_meta_description'),
             'hero_title' => __('capell-blog::generic.blog'),
             'label' => __('capell-blog::generic.blog'),
             'no_results' => __('capell-blog::messages.no_articles_found'),
@@ -169,4 +171,42 @@ it('seeds the published archives page with its public description', function ():
         ->and($archivesPage->translations()
             ->where('content', '<p>Explore our collection of past articles organised by month and year.</p>')
             ->exists())->toBeTrue();
+});
+
+it('gives each page blog setup creates its own plain meta description', function (string $kind): void {
+    $site = SiteDomain::factory()->default()->create()->site;
+    $creator = resolve(BlogCreator::class);
+    $blog = $creator->createBlogPage($site);
+    $page = match ($kind) {
+        'blog' => $blog,
+        'tags' => $creator->createTagsPage($site, $blog),
+        'tag' => $creator->createTagPage($site, $blog),
+        'author' => $creator->createAuthorPage($site, $blog),
+        'archives' => $creator->createArchivesPage($blog),
+        'archive' => $creator->createArchivePage($blog),
+        default => throw new InvalidArgumentException($kind),
+    };
+
+    $description = (string) $page->translations()->sole()->meta_description;
+
+    expect(mb_strlen($description))->toBeGreaterThan(25)
+        ->and($description)->not->toBe(__('capell-blog::generic.archives'))
+        ->and($description)->not->toBe(__('capell-blog::generic.archive'));
+})->with(['blog', 'tags', 'tag', 'author', 'archives', 'archive']);
+
+it('keeps an edited blog description when blog setup reruns', function (): void {
+    $site = SiteDomain::factory()->default()->create()->site;
+    $creator = resolve(BlogCreator::class);
+    $blog = $creator->createBlogPage($site);
+    $tags = $creator->createTagsPage($site, $blog);
+    $blogTranslation = $blog->translations()->sole();
+    $blogTranslation->forceFill(['meta' => [...$blogTranslation->meta, 'description' => 'Written by an editor.']])->saveQuietly();
+    $tagsTranslation = $tags->translations()->sole();
+    $tagsTranslation->forceFill(['meta' => [...$tagsTranslation->meta, 'description' => 'Tags, edited.']])->saveQuietly();
+
+    $creator->createBlogPage($site);
+    $creator->createTagsPage($site, $blog);
+
+    expect(blogTestTranslation($blogTranslation->refresh())->meta_description)->toBe('Written by an editor.')
+        ->and(blogTestTranslation($tagsTranslation->refresh())->meta_description)->toBe('Tags, edited.');
 });

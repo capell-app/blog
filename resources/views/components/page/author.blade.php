@@ -22,7 +22,7 @@
         @else
             <span
                 aria-hidden="true"
-                class="bg-primary/10 text-primary flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-lg text-sm font-semibold uppercase"
+                class="bg-primary/10 text-primary flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-lg text-sm font-semibold uppercase dark:text-[var(--foundation-heading-fg)]"
             >
                 {{ Str::of($author->name)->trim()->substr(0, 1) }}
             </span>
@@ -38,7 +38,7 @@
             @if ($author->bio)
                 <div
                     @class([
-                    'prose text-sm leading-tight font-light text-gray-500 [&>:first-child]:mt-0 [&>:last-child]:mb-0',
+                    'prose text-sm leading-tight font-light text-gray-500 dark:text-[var(--foundation-muted-fg)] [&>:first-child]:mt-0 [&>:last-child]:mb-0',
                     'dark:prose-invert' => $withDarkMode,
                 ])
                 >

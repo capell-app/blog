@@ -5,12 +5,12 @@
         "default": {
             "source": {
                 "ref": "HEAD",
-                "commit": "f4496ed834caaa730118316f193a9933be650f64",
+                "commit": "084448723cd5b4c8b8343e28b0f78e21d35afa3d",
                 "providers": {
                     "Providers/AdminServiceProvider.php": "4884544d16ec7ebe4b7bfb95a0a530df1ac3b0885f8b1ffe541fc30cbe729d57",
-                    "Providers/BlogServiceProvider.php": "ef6d4182958f1d0132f34f54b37ef5ed67a895559a60fbf90a45574b8f8ab0a9",
+                    "Providers/BlogServiceProvider.php": "5460c1c8c34b07129d8643e2dd730bcf7775a0cb46bb3ee4f8c02b4230d982d2",
                     "Providers/ConsoleServiceProvider.php": "ee006678505b69ba986c4d857b5505afddf00a3bb7b7e7c67838032193658bf1",
-                    "Providers/FrontendServiceProvider.php": "d3300b5e61a264da30ab06c675d2b158c36f367f4d685cdabffdb577ae6b2163",
+                    "Providers/FrontendServiceProvider.php": "5257e8896e474486fcd6ea8d9d520e433e97fb12dded2136052b733e774b643c",
                     "Providers/MigrationMetadataServiceProvider.php": "80614d1c282cf90d25e3d281f61bcf370929a3796b6359992758481d022dee04"
                 },
                 "configure": null
@@ -104,7 +104,7 @@
                     [
                         "Capell\\Frontend\\Data\\RenderHookEntryData",
                         {
-                            "cacheSafe": false,
+                            "cacheSafe": true,
                             "extension": [
                                 "Capell\\Blog\\Support\\RenderHooks\\AfterTitleRenderHook",
                                 []
@@ -164,7 +164,7 @@
                     [
                         "Capell\\Frontend\\Data\\RenderHookEntryData",
                         {
-                            "cacheSafe": false,
+                            "cacheSafe": true,
                             "extension": [
                                 "Capell\\Blog\\Support\\RenderHooks\\ArticleMetaRenderHook",
                                 []
@@ -397,6 +397,13 @@
                             {
                                 "eventName": "updated"
                             }
+                        ]
+                    ],
+                    "eloquent.updated: Capell\\Tags\\Models\\Tag": [
+                        [
+                            "<package>/src/Providers/BlogServiceProvider.php",
+                            "Capell\\Blog\\Providers\\BlogServiceProvider(Capell\\Tags\\Models\\Tag $tag):void bound=Capell\\Blog\\Providers\\BlogServiceProvider source=1e1c2d48aaf621fc31d59371fb3c09eb",
+                            []
                         ]
                     ],
                     "eloquent.updating: Capell\\Blog\\Models\\Article": [
@@ -1321,7 +1328,7 @@
                                 [
                                     "Capell\\Frontend\\Data\\RenderHookEntryData",
                                     {
-                                        "cacheSafe": false,
+                                        "cacheSafe": true,
                                         "extension": [
                                             "Capell\\Blog\\Support\\RenderHooks\\AfterTitleRenderHook",
                                             []
@@ -1343,7 +1350,7 @@
                                 [
                                     "Capell\\Frontend\\Data\\RenderHookEntryData",
                                     {
-                                        "cacheSafe": false,
+                                        "cacheSafe": true,
                                         "extension": [
                                             "Capell\\Blog\\Support\\RenderHooks\\ArticleMetaRenderHook",
                                             []

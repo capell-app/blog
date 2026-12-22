@@ -315,8 +315,8 @@
         "adminQueryBudget": 40,
         "cacheTags": ["blog"],
         "cacheSafety": {
-            "cacheable": false,
-            "variesBy": ["site", "locale"],
+            "cacheable": true,
+            "variesBy": [],
             "sensitiveOutput": false,
             "invalidationSources": [
                 {

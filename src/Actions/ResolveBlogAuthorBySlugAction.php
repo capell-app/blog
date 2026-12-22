@@ -8,6 +8,7 @@ use Capell\Blog\Data\BlogAuthorData;
 use Capell\Blog\Models\Article;
 use Capell\Core\Models\Language;
 use Capell\Core\Models\Site;
+use Capell\Frontend\Contracts\RenderedModelTracker;
 use Illuminate\Database\Eloquent\Model;
 use Lorisleiva\Actions\Concerns\AsFake;
 use Lorisleiva\Actions\Concerns\AsObject;
@@ -86,6 +87,9 @@ class ResolveBlogAuthorBySlugAction
             if (! $matches) {
                 continue;
             }
+
+            // The author page shows the name, so a cached copy must follow a rename.
+            resolve(RenderedModelTracker::class)->track($candidate);
 
             return new BlogAuthorData(
                 userId: (int) $userId,

@@ -90,8 +90,10 @@ Blog is an **Available** Capell package in the **Capell Publishing** product gro
 - `BuildBlogResultsViewDataAction`
 - `BuildTagListingDataAction`
 - `CalculateArticleReadingTimeAction`
+- `ClearArticleTagChangeCacheAction`
 - `ClearBlogContentCacheAction`
 - `ClearBlogTagCacheAction`
+- `ClearMergedTagCacheAction`
 - `CreateBlogHeroDemoContentAction`
 - `CreateBlogPagesAction`
 - `DuplicateArticleAction`

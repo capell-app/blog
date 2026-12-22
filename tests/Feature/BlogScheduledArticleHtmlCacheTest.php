@@ -7,14 +7,13 @@ use Capell\Blog\Data\BlogPublishingSurfaceRequestData;
 use Capell\Blog\Models\Article;
 use Capell\Blog\Providers\BlogServiceProvider;
 use Capell\Blog\Support\Creator\BlogCreator;
-use Capell\Core\Data\Manifest\ExtensionPerformanceBudgetData;
+use Capell\Core\Data\PublicModelWithdrawalData;
 use Capell\Core\Events\FrontendSurrogateKeysInvalidated;
 use Capell\Core\Facades\CapellCore;
 use Capell\Core\Models\Layout;
 use Capell\Core\Models\Page;
 use Capell\Core\Models\PageUrl;
 use Capell\Core\Models\SiteDomain;
-use Capell\Core\Support\PackageRegistry\CapellPackageRegistry;
 use Capell\Core\Support\Publishing\ScheduledPublicationRegistry;
 use Capell\Frontend\Actions\InvalidateDueScheduledPublicationCachesAction;
 use Capell\Frontend\Actions\PersistScheduledPublicationInvalidationCheckpointAction;
@@ -48,17 +47,6 @@ beforeEach(function (): void {
     config()->set('capell-html-cache.write_enabled', true);
     config()->set('queue.default', 'sync');
     config()->set('capell-html-cache.invalidation.mode', 'instant');
-
-    // Keep the shipping cache policy. These fixtures represent cacheable Blog
-    // renders and exercise the real middleware, dependency index and files.
-    $registry = resolve(CapellPackageRegistry::class);
-    $manifest = $registry->get('capell-app/blog');
-    assert($manifest !== null);
-    $manifest = clone $manifest;
-    $performance = $manifest->performance->toArray();
-    $performance['cacheSafety'] = [...$manifest->performance->cacheSafety->toArray(), 'cacheable' => true];
-    $manifest->performance = ExtensionPerformanceBudgetData::fromArray($performance);
-    $registry->register($manifest);
 });
 
 function scheduledPublicationConsoleKernel(): Kernel
@@ -191,6 +179,7 @@ it('withdraws exactly the warmed pages that show the expiring post', function ()
     foreach ($dependentPaths as $path) {
         get($origin . $path)->assertOk()->assertSeeText('Scheduled launch post');
     }
+
     get('https://unrelated.example.test/unrelated')->assertOk()->assertDontSeeText('Scheduled launch post');
 
     $dependants = CachedModelUrl::query()
@@ -222,6 +211,7 @@ it('withdraws exactly the warmed pages that show the expiring post', function ()
     foreach ($files as $file) {
         expect($disk->exists($file))->toBeFalse();
     }
+
     expect($disk->exists($unrelatedFile))->toBeTrue();
     get($origin . $articlePath)->assertNotFound();
     get($origin . '/news')->assertOk()->assertDontSeeText('Scheduled launch post');
@@ -242,6 +232,7 @@ it('catches up missed article expiries on the first shared sweep after upgrade',
     if ($hasLegacyCheckpoint) {
         Cache::forever('capell:blog:scheduled-article-invalidation-checkpoint', $legacyCheckpoint);
     }
+
     if ($hasSharedCheckpoint) {
         PersistScheduledPublicationInvalidationCheckpointAction::run($now->subMinutes(10)->toIso8601String());
     }
@@ -250,7 +241,7 @@ it('catches up missed article expiries on the first shared sweep after upgrade',
 
     $withdrawn = [];
     Event::listen(FrontendSurrogateKeysInvalidated::class, static function (FrontendSurrogateKeysInvalidated $event) use (&$withdrawn): void {
-        if ($event->withdrawal !== null) {
+        if ($event->withdrawal instanceof PublicModelWithdrawalData) {
             $withdrawn[] = [$event->withdrawal->morphClass, $event->withdrawal->modelKey];
         }
     });
@@ -286,6 +277,7 @@ it('catches up missed article expiries on the first shared sweep after upgrade',
     if (! $hasLegacyCheckpoint) {
         Cache::store('array')->flush();
     }
+
     seedCachedPages($domain, ['/blog']);
     travelTo($now->addMinute());
     expect($kernel->call('capell:invalidate-due-scheduled-publications'))->toBe(0);
@@ -320,6 +312,7 @@ it('withdraws an expired article after losing the shared checkpoint', function (
     } else {
         PersistScheduledPublicationInvalidationCheckpointAction::run($checkpoint);
     }
+
     resolve(FrontendSettings::class)->refresh();
     $now = $expires->addHour();
     travelTo($now);

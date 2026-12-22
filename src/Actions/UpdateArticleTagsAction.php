@@ -11,9 +11,9 @@ use Lorisleiva\Actions\Concerns\AsFake;
 use Lorisleiva\Actions\Concerns\AsObject;
 
 /**
- * Adds or removes the same tags on several articles at once, then clears each
- * article's cached blog listings so tag pages pick up the change. A tag bound to
- * another site is never attached to an article.
+ * Adds or removes the same tags on several articles at once, then clears the
+ * cached Blog data and stored pages of their sites so tag pages pick up the
+ * change. A tag bound to another site is never attached to an article.
  */
 final class UpdateArticleTagsAction
 {
@@ -38,6 +38,7 @@ final class UpdateArticleTagsAction
         }
 
         $updated = 0;
+        $changed = [];
         foreach (Collection::make($articles) as $article) {
             $ids = $tags
                 ->filter(fn (Tag $tag): bool => $tag->site_id === null || (int) $tag->site_id === (int) $article->site_id)
@@ -47,15 +48,19 @@ final class UpdateArticleTagsAction
                 continue;
             }
 
-            if ($mode === self::REMOVE) {
-                $article->tags()->detach($ids);
-            } else {
-                $article->tags()->syncWithoutDetaching($ids);
-            }
-
-            ClearBlogContentCacheAction::run($article);
             $updated++;
+
+            // Clearing a site's stored pages is costly, so an article that already had (or lacked) the tags is skipped.
+            $pivotChanged = $mode === self::REMOVE
+                ? $article->tags()->detach($ids) > 0
+                : $article->tags()->syncWithoutDetaching($ids)['attached'] !== [];
+
+            if ($pivotChanged) {
+                $changed[] = $article;
+            }
         }
+
+        ClearArticleTagChangeCacheAction::run($changed);
 
         return $updated;
     }

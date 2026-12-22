@@ -6,6 +6,7 @@ namespace Capell\Blog\Models;
 
 use ArrayAccess;
 use Bkwld\Cloner\Cloneable;
+use Capell\Blog\Actions\ClearArticleTagChangeCacheAction;
 use Capell\Blog\Actions\ClearBlogContentCacheAction;
 use Capell\Blog\Bridges\PublishingStudio\BelongsToOptionalWorkspace;
 use Capell\Blog\Database\Factories\ArticleFactory;
@@ -48,6 +49,7 @@ use Capell\Core\Support\Activity\ActivityLogCompat;
 use Capell\Core\Support\Activity\LogOptions;
 use Capell\Core\Support\Activity\LogsActivity;
 use Capell\Tags\Models\Concerns\HasTags;
+use Capell\Tags\Models\Tag;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Attributes\UsePolicy;
@@ -331,14 +333,20 @@ class Article extends Model implements Blueprintable, DraftableContract, HasMedi
             $tags = Arr::wrap($tags);
         }
 
+        // A tag created here belongs to the article's site, as the Tags package's own sync does.
+        /** @var class-string<Tag> $className */
         $className = static::getTagClassName();
-        $foundTags = $className::findOrCreate($tags);
+        /** @var array<int|string, string|Tag>|ArrayAccess<int|string, string|Tag> $tags */
+        $foundTags = $className::findOrCreateForSite($tags, siteId: $this->tagSiteId());
         $tagRecords = $foundTags instanceof Collection
             ? $foundTags
             : new Collection([$foundTags]);
 
-        $this->tags()->sync($tagRecords->pluck('id')->toArray());
-        $this->clearBlogContentCache();
+        $changes = $this->tags()->sync($tagRecords->pluck('id')->toArray());
+
+        if ($changes['attached'] !== [] || $changes['detached'] !== []) {
+            $this->clearTagChangeCache();
+        }
 
         return $this;
     }
@@ -348,25 +356,35 @@ class Article extends Model implements Blueprintable, DraftableContract, HasMedi
      */
     public function syncTagsWithType(array|ArrayAccess $tags, ?string $type = null): static
     {
+        // This replaces the Tags package's sync to clear the Blog caches, so it keeps that sync's site: a tag created
+        // from the article form belongs to the article's site, and a tag the site already has is reused.
+        /** @var class-string<Tag> $className */
         $className = static::getTagClassName();
-
+        $siteId = $this->tagSiteId();
+        /** @var array<int|string, string|Tag>|ArrayAccess<int|string, string|Tag> $tags */
         if ($this->languages->isNotEmpty()) {
             $tagRecords = new Collection;
 
-            $this->languages->each(function (Language $language) use (&$tagRecords, &$tags, $className, $type): void {
-                $tagRecords->push($className::findOrCreate($tags, $type, $language->code));
+            $this->languages->each(function (Language $language) use (&$tagRecords, &$tags, $className, $type, $siteId): void {
+                $tagRecords->push($className::findOrCreateForSite($tags, $type, $language->code, $siteId));
             });
 
             $tags = $tagRecords->flatten();
         } else {
-            $foundTags = $className::findOrCreate($tags, $type);
+            $foundTags = $className::findOrCreateForSite($tags, $type, siteId: $siteId);
             $tags = $foundTags instanceof Collection
                 ? $foundTags
                 : new Collection([$foundTags]);
         }
 
+        // The article form saves its tag field on every save, so the site's stored pages are cleared only when
+        // the tags really changed.
+        $before = $this->currentTagIds();
         $this->syncTagIds($tags->pluck('id')->toArray(), $type);
-        $this->clearBlogContentCache();
+
+        if ($this->currentTagIds() !== $before) {
+            $this->clearTagChangeCache();
+        }
 
         return $this;
     }
@@ -505,10 +523,19 @@ class Article extends Model implements Blueprintable, DraftableContract, HasMedi
         );
     }
 
-    private function clearBlogContentCache(): void
+    /** @return list<int> */
+    private function currentTagIds(): array
+    {
+        $ids = $this->tags()->allRelatedIds()->map(intval(...))->all();
+        sort($ids);
+
+        return $ids;
+    }
+
+    private function clearTagChangeCache(): void
     {
         if ($this->exists) {
-            ClearBlogContentCacheAction::run($this);
+            ClearArticleTagChangeCacheAction::run([$this]);
         }
     }
 }

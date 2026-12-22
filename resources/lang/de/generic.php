@@ -75,4 +75,10 @@ return [
     'tags_page' => 'Tags-Seite',
     'tags_page_description' => 'Stöbern Sie nach Tags, um verwandte Themen und Inhalte zu entdecken.',
     'tags_page_title' => 'Tags',
+    'archive_meta_description' => 'Artikel aus einem einzelnen Monat, die neuesten zuerst.',
+    'archives_meta_description' => 'Durchsuchen Sie frühere Blogartikel nach Monat und Jahr.',
+    'author_meta_description' => 'Artikel dieser Autorin oder dieses Autors.',
+    'blog_meta_description' => 'Lesen Sie unsere neuesten Artikel, Neuigkeiten und Leitfäden.',
+    'tag_meta_description' => 'Artikel mit diesem Tag.',
+    'tags_meta_description' => 'Durchsuchen Sie Blogartikel nach Tag, um verwandte Themen zu finden.',
 ];

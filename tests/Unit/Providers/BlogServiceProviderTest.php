@@ -21,10 +21,10 @@ use Capell\Tags\Models\Tag;
 use Composer\InstalledVersions;
 use Livewire\Blaze\Config as BlazeConfig;
 
-test('blog widget components are registered for blaze compilation with nested components', function (): void {
+test('blog leaves class-rendered widget views out of blaze compilation and keeps nested components in it', function (): void {
     $blazeConfig = resolve(BlazeConfig::class);
 
-    expect($blazeConfig->shouldCompile(__DIR__ . '/../../../resources/views/components/widget/page/article.blade.php'))->toBeTrue()
+    expect($blazeConfig->shouldCompile(__DIR__ . '/../../../resources/views/components/widget/page/article.blade.php'))->toBeFalse()
         ->and($blazeConfig->shouldCompile(__DIR__ . '/../../../resources/views/components/page/published-date.blade.php'))->toBeTrue();
 });
 

@@ -1,9 +1,10 @@
+{{-- @blaze-standard-compiler: a class component renders this view directly. --}}
 @props([
     'headingClass' => null,
     'linkClass' => 'focus:bg-primary inline-flex items-center rounded-full bg-gray-600/75 px-3 py-2 text-sm leading-none font-medium tracking-wide text-[var(--color-footer)] no-underline hover:text-gray-400 focus:text-white',
 ])
 
-<div {{ $attributes->class(['footer-tags xl:w-[20%]']) }}>
+<div {{ $attributes->class(['footer-tags']) }}>
     <div class="{{ $headingClass }} mb-4">{{ __('Tags') }}</div>
 
     @if ($tagLinks !== [])

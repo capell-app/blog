@@ -1,3 +1,4 @@
+{{-- @blaze-standard-compiler: a class component renders this view directly. --}}
 <div
     class="capell-asset-after-title @sm:flex-nowrap flex justify-between gap-x-4 gap-y-2"
 >
