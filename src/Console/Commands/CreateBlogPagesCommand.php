@@ -6,6 +6,7 @@ namespace Capell\Blog\Console\Commands;
 
 use Capell\Blog\Actions\CreateBlogPagesAction;
 use Capell\Core\Models\Site;
+use Capell\LayoutBuilder\Support\Creator\KeptRecords;
 use Illuminate\Console\Command;
 
 class CreateBlogPagesCommand extends Command
@@ -40,9 +41,15 @@ class CreateBlogPagesCommand extends Command
             return self::FAILURE;
         }
 
-        CreateBlogPagesAction::run($site);
+        $kept = KeptRecords::during(static function () use ($site): void {
+            CreateBlogPagesAction::run($site);
+        });
 
         $this->info('Blog pages created successfully for site: ' . $site->name);
+
+        foreach ($kept->lines() as $line) {
+            $this->line($line);
+        }
 
         return self::SUCCESS;
     }

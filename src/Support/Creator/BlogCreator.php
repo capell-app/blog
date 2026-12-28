@@ -42,12 +42,16 @@ use Capell\LayoutBuilder\Enums\LayoutTypeEnum;
 use Capell\LayoutBuilder\Enums\WidgetComponentEnum as LayoutWidgetComponentEnum;
 use Capell\LayoutBuilder\Filament\Configurators\Types\WidgetTypeConfigurator;
 use Capell\LayoutBuilder\Models\Widget;
+use Capell\LayoutBuilder\Support\Creator\InstalledRecord;
 use Capell\LayoutBuilder\Support\Creator\TypeCreator as LayoutTypeCreator;
 use Capell\LayoutBuilder\Support\Creator\WidgetCreator;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use LogicException;
 
 class BlogCreator
@@ -60,6 +64,15 @@ class BlogCreator
      * separate (and contentless) author index page.
      */
     public const string AUTHOR_PAGE_SLUG = 'author/*';
+
+    /** Two full slides of three in a sidebar, and even rows in a two or three column grid. */
+    public const int ARTICLES_LIST_LIMIT = 6;
+
+    /** Says in a page's admin data which of Blog's index pages it is. */
+    private const string INDEX_PAGE_MARK = 'blog_index_page';
+
+    /** @var list<string> The settings of a page type that people choose on its screen. */
+    private const array PAGE_TYPE_CHOICES = ['limit', 'columns', 'pagination', 'sitemap', 'with_date', 'with_image', 'with_summary'];
 
     public function setup(Site $site, bool $createWidgets = true): void
     {
@@ -119,10 +132,7 @@ class BlogCreator
                 'icon' => 'heroicon-o-user-circle',
                 'required_fields' => ['title'],
             ],
-            'meta' => [
-                ...($blueprint->meta ?? []),
-                ...$meta,
-            ],
+            'meta' => $this->pageTypeMeta($blueprint, $meta),
         ])->save();
 
         return $blueprint;
@@ -154,7 +164,7 @@ class BlogCreator
             'name' => __('capell-blog::generic.author_page'),
         ]);
 
-        $page->layout()->associate($layout);
+        $this->placeInLayout($page, $layout);
         $page->meta = [
             ...($page->meta ?? []),
             'component' => LivewirePageComponentEnum::AuthorPage->value,
@@ -210,15 +220,11 @@ class BlogCreator
             ],
         ];
 
-        $layout = Layout::query()->firstOrNew(['key' => BlogLayoutEnum::AuthorResults->value]);
-
-        $layout->forceFill([
+        return InstalledRecord::layout(BlogLayoutEnum::AuthorResults->value, [
             'name' => __('capell-blog::generic.author_results'),
             'group' => LayoutGroupEnum::System->value,
             'containers' => $containers,
-        ])->save();
-
-        return $layout;
+        ]);
     }
 
     public function createTagPageType(): Blueprint
@@ -256,8 +262,7 @@ class BlogCreator
         $blueprint->forceFill([
             'component' => LivewirePageComponentEnum::TagPage->value,
             'is_livewire' => true,
-            'meta' => [
-                ...($blueprint->meta ?? []),
+            'meta' => $this->pageTypeMeta($blueprint, [
                 'accessible' => false,
                 'component' => LivewirePageComponentEnum::TagPage->value,
                 'livewire' => true,
@@ -269,7 +274,7 @@ class BlogCreator
                 'with_date' => true,
                 'with_image' => true,
                 'with_summary' => true,
-            ],
+            ]),
         ])->save();
 
         return $blueprint;
@@ -298,7 +303,7 @@ class BlogCreator
             'name' => __('capell-blog::generic.tag_page'),
         ]);
 
-        $page->layout()->associate($layout);
+        $this->placeInLayout($page, $layout);
         $page->meta = [
             ...($page->meta ?? []),
             'component' => LivewirePageComponentEnum::TagPage->value,
@@ -350,18 +355,16 @@ class BlogCreator
             resolve(WidgetCreator::class)->latestPagesWidget($resultsWidgetType, $legacyLanguages);
         }
 
-        $pageModel = Page::class;
+        $page = $this->indexPage('tags', 'tags', $site, $type, $parent, $layout)
+            ?? new Page([
+                'site_id' => $site->id,
+                'blueprint_id' => $type->id,
+                'parent_id' => $parent?->getKey(),
+                'layout_id' => $layout->id,
+                'name' => __('capell-blog::generic.tags_page'),
+            ]);
 
-        $page = $pageModel::query()->firstOrNew([
-            'layout_id' => $layout->id,
-            'site_id' => $site->id,
-            'blueprint_id' => $type->id,
-            'parent_id' => $parent?->getKey(),
-        ], [
-            'name' => __('capell-blog::generic.tags_page'),
-        ]);
-
-        $page->save();
+        $this->markIndexPage($page, 'tags');
 
         $languages->each(function (Language $language) use ($page): void {
             $page->translations()->firstOrCreate([
@@ -419,16 +422,14 @@ class BlogCreator
         }
 
         $page = Page::query()->firstOrNew([
-            'layout_id' => $layout->id,
             'site_id' => $site->id,
             'blueprint_id' => $type->id,
             'parent_id' => $parent->id,
-        ]);
-
-        $page->forceFill([
+        ], [
             'name' => __('capell-blog::generic.blog_archive_page'),
         ]);
 
+        $page->layout_id ??= $layout->id;
         $page->save();
 
         $languages->each(function (Language $language) use ($page): void {
@@ -489,8 +490,7 @@ class BlogCreator
                 'icon' => 'heroicon-o-archive-box',
                 'required_fields' => ['title'],
             ],
-            'meta' => [
-                ...($blueprint->meta ?? []),
+            'meta' => $this->pageTypeMeta($blueprint, [
                 'accessible' => false,
                 'component' => LivewirePageComponentEnum::ArchivePage->value,
                 'livewire' => true,
@@ -503,7 +503,7 @@ class BlogCreator
                 'with_date' => true,
                 'with_image' => false,
                 'with_summary' => true,
-            ],
+            ]),
         ])->save();
 
         return $blueprint;
@@ -536,15 +536,11 @@ class BlogCreator
             ],
         ];
 
-        $layout = Layout::query()->firstOrNew(['key' => BlogLayoutEnum::Archives->value]);
-
-        $layout->forceFill([
+        return InstalledRecord::layout(BlogLayoutEnum::Archives->value, [
             'name' => __('capell-blog::generic.archives'),
             'group' => LayoutGroupEnum::System->value,
             'containers' => $containers,
-        ])->save();
-
-        return $layout;
+        ]);
     }
 
     public function createBlogPageLayout(): Layout
@@ -556,6 +552,9 @@ class BlogCreator
 
         if ($heroWidget instanceof Widget) {
             $blogHeroWidget = Widget::query()->firstOrNew(['key' => 'blog-hero']);
+        }
+
+        if ($blogHeroWidget instanceof Widget && InstalledRecord::mayWrite($blogHeroWidget, InstalledRecord::SETUP)) {
             $blogHeroWidget->forceFill([
                 'name' => __('capell-blog::generic.blog_page'),
                 'blueprint_id' => $heroWidget->blueprint_id,
@@ -583,16 +582,16 @@ class BlogCreator
                     'media_position' => 'right',
                 ],
                 'status' => true,
-            ])->save();
+            ]);
 
-            $blogHeroWidget->assets()->delete();
+            InstalledRecord::record($blogHeroWidget, InstalledRecord::SETUP);
         }
 
         $pageContentWidget = Widget::query()->firstOrNew(['key' => 'blog-page-content']);
         $sourcePageContentWidget = Widget::query()->where('key', 'page-content')->first();
 
-        if ($sourcePageContentWidget instanceof Widget) {
-            $pageContentWidget->forceFill([
+        if ($sourcePageContentWidget instanceof Widget && InstalledRecord::mayWrite($pageContentWidget, InstalledRecord::SETUP)) {
+            InstalledRecord::record($pageContentWidget->forceFill([
                 'name' => __('capell-admin::generic.page_content'),
                 'blueprint_id' => $sourcePageContentWidget->blueprint_id,
                 'component' => $sourcePageContentWidget->component,
@@ -604,7 +603,7 @@ class BlogCreator
                     'show_page_title' => false,
                 ],
                 'status' => true,
-            ])->save();
+            ]), InstalledRecord::SETUP);
         }
 
         $hasHeroWidget = $blogHeroWidget instanceof Widget;
@@ -654,15 +653,11 @@ class BlogCreator
             ];
         }
 
-        $layout = Layout::query()->firstOrNew(['key' => BlogLayoutEnum::BlogPage->value]);
-
-        $layout->forceFill([
+        return InstalledRecord::layout(BlogLayoutEnum::BlogPage->value, [
             'name' => __('capell-blog::generic.blog_page'),
             'group' => LayoutGroupEnum::System->value,
             'containers' => $containers,
-        ])->save();
-
-        return $layout;
+        ]);
     }
 
     public function createTagsLayout(): Layout
@@ -691,7 +686,7 @@ class BlogCreator
             ],
         ];
 
-        return Layout::query()->firstOrCreate(['key' => BlogLayoutEnum::Tags->value], [
+        return InstalledRecord::layout(BlogLayoutEnum::Tags->value, [
             'name' => __('capell-blog::generic.tags'),
             'group' => LayoutGroupEnum::System->value,
             'containers' => $containers,
@@ -739,15 +734,11 @@ class BlogCreator
             ],
         ];
 
-        $layout = Layout::query()->firstOrNew(['key' => BlogLayoutEnum::TagResults->value]);
-
-        $layout->forceFill([
+        return InstalledRecord::layout(BlogLayoutEnum::TagResults->value, [
             'name' => __('capell-blog::generic.tag_results'),
             'group' => LayoutGroupEnum::System->value,
             'containers' => $containers,
-        ])->save();
-
-        return $layout;
+        ]);
     }
 
     /**
@@ -866,20 +857,19 @@ class BlogCreator
             $languages = $site->languages;
         }
 
-        $page = Page::query()->firstOrNew([
-            'layout_id' => $layout->id,
-            'site_id' => $site->id,
-            'blueprint_id' => $type->id,
-            'parent_id' => $parent->id,
-        ]);
+        $slug = (string) str(__('capell-blog::generic.archives'))->slug();
+        $page = $this->indexPage('archives', $slug, $site, $type, $parent, $layout)
+            ?? new Page([
+                'site_id' => $site->id,
+                'blueprint_id' => $type->id,
+                'parent_id' => $parent->id,
+                'layout_id' => $layout->id,
+                'name' => __('capell-blog::generic.blog_archives_page'),
+            ]);
 
-        $page->forceFill([
-            'name' => __('capell-blog::generic.blog_archives_page'),
-        ]);
+        $this->markIndexPage($page, 'archives');
 
-        $page->save();
-
-        $languages->each(function (Language $language) use ($page): void {
+        $languages->each(function (Language $language) use ($page, $slug): void {
             $page->translations()->firstOrCreate([
                 'language_id' => $language->id,
             ], [
@@ -888,7 +878,7 @@ class BlogCreator
                 'meta' => [
                     'title' => __('capell-blog::generic.blog_archives_title'),
                     'description' => __('capell-blog::generic.archives_meta_description'),
-                    'slug' => str(__('capell-blog::generic.archives'))->slug(),
+                    'slug' => $slug,
                 ],
             ]);
         });
@@ -908,9 +898,16 @@ class BlogCreator
             $pageContentWidgetType = $typeCreator->pageContentWidgetType();
             $resultsType = $typeCreator->resultsWidgetType();
 
-            $widgetCreator->breadcrumbWidget($systemWidgetType);
-            $widgetCreator->pageSlotWidget($systemWidgetType);
-            $widgetCreator->pageContentWidget($pageContentWidgetType);
+            // Layout Builder's own widgets, which every page shares: Blog only needs them to be there.
+            foreach ([
+                'breadcrumbs' => fn (): Widget => $widgetCreator->breadcrumbWidget($systemWidgetType),
+                'page-slot' => fn (): Widget => $widgetCreator->pageSlotWidget($systemWidgetType),
+                'page-content' => fn (): Widget => $widgetCreator->pageContentWidget($pageContentWidgetType),
+            ] as $key => $create) {
+                if (Widget::query()->where('key', $key)->doesntExist()) {
+                    $create();
+                }
+            }
 
             $articleType = $this->createArticleWidgetType();
             $this->createArticleWidget($articleType);
@@ -948,8 +945,7 @@ class BlogCreator
                 'meta' => [
                     'colspan' => 12,
                     'container' => 'lg',
-                    'margin' => ['t-xl'],
-                    'padding' => ['t-lg', 'b-xl'],
+                    'padding' => ['b-xl'],
                     'html_class' => 'blog-latest-articles',
                 ],
                 'widgets' => [
@@ -958,21 +954,11 @@ class BlogCreator
             ],
         ];
 
-        $layout = Layout::query()->firstOrCreate(['key' => BlogLayoutEnum::Article->value], [
+        return InstalledRecord::layout(BlogLayoutEnum::Article->value, [
             'name' => __('capell-blog::generic.article'),
             'group' => LayoutGroupEnum::Default->value,
             'containers' => $containers,
         ]);
-
-        $mergedContainers = $this->withArticleLatestArticlesContainer($layout->containers, $containers);
-
-        $layout->forceFill([
-            'name' => __('capell-blog::generic.article'),
-            'group' => LayoutGroupEnum::Default->value,
-            'containers' => $mergedContainers,
-        ])->save();
-
-        return $layout;
     }
 
     public function createArticlePageType(): Blueprint
@@ -997,11 +983,10 @@ class BlogCreator
         ]);
 
         $blueprint->forceFill([
-            'meta' => [
-                ...($blueprint->meta ?? []),
+            'meta' => $this->pageTypeMeta($blueprint, [
                 'suppress_layout_neighbor_links' => true,
                 'with_next_prev' => true,
-            ],
+            ]),
         ])->save();
 
         return $blueprint;
@@ -1143,14 +1128,19 @@ class BlogCreator
             ...$meta,
             'component' => LivewirePageComponentEnum::BlogPage->value,
             'rendering_strategy' => RenderingStrategyEnum::FullLivewire->value,
-            'with_image' => true,
+            'with_image' => $page->meta['with_image'] ?? true,
         ]);
 
-        $page->forceFill([
-            'blueprint_id' => $type->id,
-            'layout_id' => $layout->id,
-            'name' => __('capell-blog::generic.blog'),
-        ]);
+        // A page at the blog's address that was no blog page yet is made into one; a blog page keeps what was chosen.
+        if (! $page->exists || $page->blueprint_id !== $type->id) {
+            $page->forceFill([
+                'blueprint_id' => $type->id,
+                'layout_id' => $layout->id,
+                'name' => __('capell-blog::generic.blog'),
+            ]);
+        }
+
+        $this->placeInLayout($page, $layout);
 
         $page->save();
 
@@ -1248,8 +1238,7 @@ class BlogCreator
         $blueprint->forceFill([
             'component' => LivewirePageComponentEnum::BlogPage->value,
             'is_livewire' => true,
-            'meta' => [
-                ...($blueprint->meta ?? []),
+            'meta' => $this->pageTypeMeta($blueprint, [
                 'component' => LivewirePageComponentEnum::BlogPage->value,
                 'livewire' => true,
                 'exclude_parent' => true,
@@ -1264,7 +1253,7 @@ class BlogCreator
                 'with_date' => true,
                 'with_image' => false,
                 'with_summary' => true,
-            ],
+            ]),
         ])->save();
 
         return $blueprint;
@@ -1298,6 +1287,66 @@ class BlogCreator
         );
     }
 
+    /**
+     * Keeps the layout somebody chose. Core's results layout is what these pages had before Blog had its own, so a page
+     * that was last saved before Blog's layout was made moves to it. On one saved since, somebody chose Results.
+     */
+    private function placeInLayout(Page $page, Layout $layout): void
+    {
+        $isFromBefore = $page->layout?->key === LayoutEnum::Results->value
+            && $page->updated_at !== null
+            && $layout->created_at !== null
+            && $page->updated_at->isBefore($layout->created_at);
+
+        if ($page->layout_id === null || $isFromBefore) {
+            $page->layout()->associate($layout);
+        }
+    }
+
+    /**
+     * The tags and the archives page share a page type and a parent. Setup marks the one it made, so that it finds the
+     * page again on any layout, with any address. A page from before the mark is known by its address or its layout.
+     */
+    private function indexPage(string $kind, string $slug, Site $site, Blueprint $type, ?Page $parent, Layout $layout): ?Page
+    {
+        $pages = Page::query()
+            ->where('site_id', $site->id)
+            ->where('blueprint_id', $type->id)
+            ->where('parent_id', $parent?->getKey())
+            ->with('translations')
+            ->oldest('id')
+            ->get();
+        $unmarked = $pages->filter(static fn (Page $page): bool => ($page->admin[self::INDEX_PAGE_MARK] ?? null) === null);
+
+        $found = $pages->first(static fn (Page $page): bool => ($page->admin[self::INDEX_PAGE_MARK] ?? null) === $kind)
+            ?? $unmarked->first(static fn (Page $page): bool => $page->translations->contains(
+                static fn (Model $translation): bool => $translation instanceof Translation && ($translation->meta['slug'] ?? null) === $slug,
+            ))
+            ?? $unmarked->first(static fn (Page $page): bool => $page->layout_id === $layout->id);
+
+        // On its own, so that what follows may read its site and parent.
+        return $found instanceof Page ? Page::query()->find($found->id) : null;
+    }
+
+    private function markIndexPage(Page $page, string $kind): void
+    {
+        $admin = $page->getAttribute('admin');
+        $page->forceFill(['admin' => [...(is_array($admin) ? $admin : []), self::INDEX_PAGE_MARK => $kind]])->save();
+    }
+
+    /**
+     * What a page type has to hold for Blog to work, with the choices that its screen offers left as they are.
+     *
+     * @param  array<string, mixed>  $defaults
+     * @return array<array-key, mixed>
+     */
+    private function pageTypeMeta(Blueprint $blueprint, array $defaults): array
+    {
+        $current = $blueprint->meta ?? [];
+
+        return [...$current, ...$defaults, ...Arr::only($current, self::PAGE_TYPE_CHOICES)];
+    }
+
     private function existingBlogPageForSite(Site $site): ?Page
     {
         return Page::query()
@@ -1327,57 +1376,50 @@ class BlogCreator
         $typeCreator = resolve(LayoutTypeCreator::class);
         $type = $typeCreator->resultsWidgetType();
 
-        $widget = Widget::query()->firstOrCreate([
-            'key' => $key,
-        ], [
-            'name' => $title,
-            'blueprint_id' => $type->id,
-            'meta' => [
-                'component' => LayoutWidgetComponentEnum::PageLatest,
-                'livewire' => false,
-                'limit' => 5,
-                'page_model' => Relation::getMorphAlias(Article::class),
-                'page_group' => strtolower(ResourceEnum::Article->name),
-                'pagination' => false,
-                'with_date' => $withDate,
-                'with_image' => $withImage,
-                'with_summary' => true,
-                'with_link_text' => true,
-                'margin' => ['b-lg'],
-            ],
-            'admin' => [
-                'icon' => 'heroicon-o-newspaper',
-            ],
-        ]);
+        $widget = Widget::query()->firstOrNew(['key' => $key]);
 
-        $widget->forceFill([
-            'name' => $title,
-            'blueprint_id' => $type->id,
-            'component' => LayoutWidgetComponentEnum::PageLatest->value,
-            'is_livewire' => false,
-            'meta' => [
-                ...($widget->meta ?? []),
-                'component' => LayoutWidgetComponentEnum::PageLatest->value,
-                'livewire' => false,
-                'limit' => 5,
-                'page_model' => Relation::getMorphAlias(Article::class),
-                'page_group' => strtolower(ResourceEnum::Article->name),
-                'pagination' => false,
-                'with_date' => $withDate,
-                'with_image' => $withImage,
-                'with_summary' => true,
-                'with_link_text' => true,
-                'margin' => ['b-lg'],
-            ],
-        ])->save();
+        // As one step: a section that stopped halfway would count as changed for good.
+        DB::transaction(function () use ($widget, $title, $type, $languages, $withDate, $withImage): void {
+            $mayWrite = InstalledRecord::mayWrite($widget, InstalledRecord::SETUP);
 
-        foreach ($languages as $language) {
-            $widget->translations()->firstOrCreate([
-                'language_id' => $language->id,
-            ], [
-                'title' => $title,
-            ]);
-        }
+            if ($mayWrite) {
+                $widget->forceFill([
+                    'name' => $title,
+                    'blueprint_id' => $type->id,
+                    'component' => LayoutWidgetComponentEnum::PageLatest->value,
+                    'is_livewire' => false,
+                    'meta' => [
+                        'component' => LayoutWidgetComponentEnum::PageLatest->value,
+                        'livewire' => false,
+                        'limit' => self::ARTICLES_LIST_LIMIT,
+                        'page_model' => Relation::getMorphAlias(Article::class),
+                        'page_group' => strtolower(ResourceEnum::Article->name),
+                        'pagination' => false,
+                        'with_date' => $withDate,
+                        'with_image' => $withImage,
+                        'with_summary' => true,
+                        'with_link_text' => true,
+                        'margin' => ['b-lg'],
+                    ],
+                    'admin' => [
+                        ...($widget->admin ?? []),
+                        'icon' => 'heroicon-o-newspaper',
+                    ],
+                ])->save();
+            }
+
+            foreach ($languages as $language) {
+                $widget->translations()->firstOrCreate([
+                    'language_id' => $language->id,
+                ], [
+                    'title' => $title,
+                ]);
+            }
+
+            if ($mayWrite) {
+                InstalledRecord::record($widget, InstalledRecord::SETUP);
+            }
+        });
 
         return $widget;
     }
@@ -1403,30 +1445,5 @@ class BlogCreator
         }
 
         throw new LogicException('Expected page type creator to return a Blueprint model.');
-    }
-
-    /**
-     * @param  array<string, array<array-key, mixed>>|null  $currentContainers
-     * @param  array<string, array<array-key, mixed>>  $defaultContainers
-     * @return array<string, array<array-key, mixed>>
-     */
-    private function withArticleLatestArticlesContainer(?array $currentContainers, array $defaultContainers): array
-    {
-        $containers = $currentContainers !== null && $currentContainers !== []
-            ? $currentContainers
-            : $defaultContainers;
-
-        $containers['main'] = $defaultContainers['main'];
-
-        if (isset($containers['sidebar']['widgets']) && is_array($containers['sidebar']['widgets'])) {
-            $containers['sidebar']['widgets'] = collect($containers['sidebar']['widgets'])
-                ->reject(fn (array $widget): bool => ($widget['widget_key'] ?? null) === 'latest-articles')
-                ->values()
-                ->all();
-        }
-
-        $containers['latest'] = $defaultContainers['latest'];
-
-        return $containers;
     }
 }

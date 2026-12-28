@@ -5,15 +5,15 @@
 ])
 
 <div {{ $attributes->class(['footer-pages']) }}>
-    <div class="{{ $headingClass }} mb-4">{{ __('Recent Articles') }}</div>
+    <div class="{{ $headingClass }} mb-4">
+        {{ __('capell-blog::generic.recent_articles') }}
+    </div>
     <div class="space-y-3 lg:space-y-4">
-        @forelse ($pages as $page)
+        @foreach ($pages as $page)
             @php
                 $publishDate = $page->getPublishDate();
                 $url = $page->pageUrl?->full_url;
             @endphp
-
-            @continue(blank($url))
 
             <div @class(['grid', 'grid-cols-4 gap-x-3' => $page->image])>
                 @if ($page->image)
@@ -44,17 +44,13 @@
                     </span>
                     <time
                         class="float-right mt-0.5 text-xs leading-none font-light tracking-wide whitespace-nowrap opacity-80"
-                        title="{{ __('capell-frontend::generic.visible_from', ['date' => $publishDate->format(config('capell-frontend.date_format'))]) }}"
+                        title="{{ __('capell-frontend::generic.visible_from', ['date' => \Capell\Core\Support\Dates\DisplayDate::write($publishDate, config()->string('capell-frontend.date_format'))]) }}"
                         datetime="{{ $publishDate->toW3cString() }}"
                     >
-                        {{ $publishDate->format(config('capell-frontend.date_format')) }}
+                        {{ \Capell\Core\Support\Dates\DisplayDate::write($publishDate, config()->string('capell-frontend.date_format')) }}
                     </time>
                 </a>
             </div>
-        @empty
-            <div class="text-sm font-medium">
-                {{ __('capell-frontend::generic.no_articles') }}
-            </div>
-        @endforelse
+        @endforeach
     </div>
 </div>

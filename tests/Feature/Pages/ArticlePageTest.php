@@ -99,6 +99,9 @@ test('article page with layout', function (): void {
                 ->containsText($articleTitle),
         )
         ->assertElementExists(
+            fn (AssertElement $body): BaseAssert => $body->contains('nav.breadcrumbs', count: 1),
+        )
+        ->assertElementExists(
             '.capell-page-article figure img',
             fn (AssertElement $elm): BaseAssert => $elm
                 ->has('alt', $articleTitle),

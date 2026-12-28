@@ -169,27 +169,45 @@ class TagLoader
 
         $fromCache = true;
 
-        $resolution = CapellCore::rememberCache($key, function () use ($slug, $site, $language, &$fromCache): ?ResolvedTagSlugData {
+        // The tag and the two addresses on their own: a cache that gives back no objects still gives back these.
+        $stored = CapellCore::rememberCache($key, function () use ($slug, $site, $language, &$fromCache): ?array {
             $fromCache = false;
-            $siteKey = $site->getKey();
+            $resolution = self::resolveTag($slug, $site, $language);
 
-            if (! is_int($siteKey)) {
-                return null;
-            }
-
-            return ResolveTagBySlugAction::run(
-                slug: $slug,
-                siteId: $siteKey,
-                locale: $language->code,
-                type: TagTypeEnum::Page->value,
-            );
+            return $resolution instanceof ResolvedTagSlugData
+                ? ['tag' => $resolution->tag, 'requested' => $resolution->requestedSlug, 'canonical' => $resolution->canonicalSlug]
+                : null;
         });
 
-        if ($fromCache && $resolution instanceof ResolvedTagSlugData) {
-            resolve(RenderedModelTracker::class)->track($resolution->tag);
+        if ($stored === null) {
+            return null;
         }
 
-        return $resolution instanceof ResolvedTagSlugData ? $resolution : null;
+        $tag = is_array($stored) ? ($stored['tag'] ?? null) : null;
+        $requested = is_array($stored) ? ($stored['requested'] ?? null) : null;
+        $canonical = is_array($stored) ? ($stored['canonical'] ?? null) : null;
+
+        if (! $tag instanceof Tag || ! is_string($requested) || ! is_string($canonical)) {
+            // The cache kept the addresses and gave no tag back, so it is of no use here.
+            CapellCore::removeCacheKey($key);
+
+            return self::resolveTag($slug, $site, $language);
+        }
+
+        if ($fromCache) {
+            resolve(RenderedModelTracker::class)->track($tag);
+        }
+
+        return new ResolvedTagSlugData($tag, $requested, $canonical);
+    }
+
+    private static function resolveTag(string $slug, Site $site, Language $language): ?ResolvedTagSlugData
+    {
+        $siteKey = $site->getKey();
+
+        return is_int($siteKey)
+            ? ResolveTagBySlugAction::run(slug: $slug, siteId: $siteKey, locale: $language->code, type: TagTypeEnum::Page->value)
+            : null;
     }
 
     private static function applyTaggableSiteLanguageScope(BuilderContract $query, Site $site, Language $language): BuilderContract
@@ -203,7 +221,8 @@ class TagLoader
                 Article::query()
                     ->select($article->qualifyColumn($article->getKeyName()))
                     ->where('site_id', $site->id)
-                    ->whereRelation('translation', 'language_id', $language->id),
+                    ->whereRelation('translation', 'language_id', $language->id)
+                    ->publishedDate(),
             );
     }
 

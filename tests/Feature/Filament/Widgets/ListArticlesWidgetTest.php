@@ -29,3 +29,17 @@ it('renders the articles widget', function (): void {
         ->assertOk()
         ->assertCountTableRecords(5);
 });
+
+/*
+ * The widget is on no dashboard of Capell's own, so Shield knows no right for it and allowed everybody who was signed
+ * in. It lists articles, so it asks what the list of articles asks.
+ */
+it('opens for the super admin, and stays closed to somebody who may not list articles', function (): void {
+    test()->actingAsAdmin();
+
+    expect(ListArticlesFilamentWidget::canView())->toBeTrue();
+
+    test()->actingAs(test()->createUser());
+
+    expect(ListArticlesFilamentWidget::canView())->toBeFalse();
+});

@@ -50,11 +50,18 @@ class Pages extends Component
         $this->pages = collect();
     }
 
-    public function render(): ViewContract
+    /** Nothing at all, heading included, until there is an article to show. */
+    public function render(): ViewContract|string
     {
+        $pages = $this->pages->filter(static fn (mixed $page): bool => filled(data_get($page, 'pageUrl.full_url')));
+
+        if ($pages->isEmpty()) {
+            return '';
+        }
+
         return view('capell-blog::components.footer.pages', [
             ...$this->item,
-            'pages' => $this->pages,
+            'pages' => $pages,
         ]);
     }
 }

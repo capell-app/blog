@@ -13,6 +13,7 @@ use Capell\Blog\Database\Factories\ArticleFactory;
 use Capell\Blog\Enums\BlogPageTypeEnum;
 use Capell\Blog\Observers\ArticleObserver;
 use Capell\Blog\Policies\ArticlePolicy;
+use Capell\Blog\Support\History\ArticleStateSerializer;
 use Capell\Blog\Support\Loader\BlogLoader;
 use Capell\Core\Concerns\HasCapellMedia;
 use Capell\Core\Concerns\HasCapellTable;
@@ -25,6 +26,10 @@ use Capell\Core\Enums\BlueprintSubjectEnum;
 use Capell\Core\Enums\ContentStructure;
 use Capell\Core\Enums\MediaCollectionEnum;
 use Capell\Core\Enums\PageOrderEnum;
+use Capell\Core\EventSourcing\Aggregates\PageAggregate;
+use Capell\Core\EventSourcing\Concerns\IsEventSourced;
+use Capell\Core\EventSourcing\Contracts\EventSourced;
+use Capell\Core\EventSourcing\Contracts\EventSourcedStateSerializer;
 use Capell\Core\Models\Blueprint;
 use Capell\Core\Models\Concerns\CloneableExcept;
 use Capell\Core\Models\Concerns\HasAssets;
@@ -42,12 +47,14 @@ use Capell\Core\Models\Contracts\Translatable;
 use Capell\Core\Models\Contracts\Userstampable;
 use Capell\Core\Models\Language;
 use Capell\Core\Models\Layout;
+use Capell\Core\Models\PageRevision;
 use Capell\Core\Models\PageUrl;
 use Capell\Core\Models\Site;
 use Capell\Core\Models\Translation;
 use Capell\Core\Support\Activity\ActivityLogCompat;
 use Capell\Core\Support\Activity\LogOptions;
 use Capell\Core\Support\Activity\LogsActivity;
+use Capell\Core\Support\Publishing\PublishSentinel;
 use Capell\Tags\Models\Concerns\HasTags;
 use Capell\Tags\Models\Tag;
 use Carbon\CarbonImmutable;
@@ -77,7 +84,7 @@ use Staudenmeir\EloquentJsonRelations\HasJsonRelationships;
  */
 #[ObservedBy(ArticleObserver::class)]
 #[UsePolicy(ArticlePolicy::class)]
-class Article extends Model implements Blueprintable, DraftableContract, HasMedia, Pageable, Publishable, SchedulesPublication, Translatable, Userstampable
+class Article extends Model implements Blueprintable, DraftableContract, EventSourced, HasMedia, Pageable, Publishable, SchedulesPublication, Translatable, Userstampable
 {
     use BelongsToOptionalWorkspace;
     use Cloneable;
@@ -102,6 +109,7 @@ class Article extends Model implements Blueprintable, DraftableContract, HasMedi
     use HasTags;
     use HasTranslations;
     use HasUserstamps;
+    use IsEventSourced;
     use LogsActivity;
     use SoftDeletes;
 
@@ -128,6 +136,7 @@ class Article extends Model implements Blueprintable, DraftableContract, HasMedi
      */
     protected array $clone_exempt_attributes = [
         'hidden',
+        'uuid',
         // A duplicate is a new draft: it never inherits the original's publish or end date.
         'visible_from',
         'visible_until',
@@ -401,6 +410,36 @@ class Article extends Model implements Blueprintable, DraftableContract, HasMedi
     public function draftRevisions(): HasMany
     {
         return $this->hasMany(self::class, 'id', 'id')->whereRaw('0=1');
+    }
+
+    /** @return class-string<PageAggregate> */
+    #[Override]
+    public function eventSourcedAggregate(): string
+    {
+        return PageAggregate::class;
+    }
+
+    #[Override]
+    public function eventSourcedSerializer(): EventSourcedStateSerializer
+    {
+        return resolve(ArticleStateSerializer::class);
+    }
+
+    /**
+     * The article's earlier versions, shown under History in the editor.
+     *
+     * @return HasMany<PageRevision, $this>
+     */
+    public function pageRevisions(): HasMany
+    {
+        return $this->hasMany(PageRevision::class, 'page_uuid', 'uuid')
+            ->orderByDesc('version');
+    }
+
+    /** A copy is saved before its caller can date it, and no publish date means live now, so it starts as a draft. */
+    public function onCloning(self $source, mixed $child = null, mixed $attributes = null): void
+    {
+        $this->visible_from = PublishSentinel::draftValue();
     }
 
     /** @return Builder<self> */

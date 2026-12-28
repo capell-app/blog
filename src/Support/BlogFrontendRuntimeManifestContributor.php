@@ -21,6 +21,7 @@ use Capell\Blog\Enums\BlogTypeGroupEnum;
 use Capell\Blog\Enums\ResourceEnum;
 use Capell\Blog\Enums\WidgetComponentEnum;
 use Capell\Blog\Models\Article;
+use Capell\Blog\Support\Creator\BlogCreator;
 use Capell\Blog\Support\Loader\BlogLoader;
 use Capell\Blog\Support\Loader\TagLoader;
 use Capell\Core\Contracts\Pageable;
@@ -83,8 +84,12 @@ final class BlogFrontendRuntimeManifestContributor implements FrontendRuntimeMan
             default => null,
         };
 
-        if ($context->getFrontendData('blog.archives') === null && $this->layoutUsesArchiveWidget($context)) {
+        if ($context->getFrontendData('blog.archives') === null && $this->layoutUsesWidget($context, WidgetComponentEnum::Archives)) {
             $this->prepareArchiveWidget($context, $site, $language);
+        }
+
+        if ($context->getFrontendData('blog.related_articles') === null && $this->layoutUsesWidget($context, WidgetComponentEnum::PageRelated)) {
+            $this->prepareRelatedArticlesOfOrdinaryPage($context, $page, $site, $language);
         }
 
         $this->prepareFooterWidgetData($context, $site, $language);
@@ -217,7 +222,7 @@ final class BlogFrontendRuntimeManifestContributor implements FrontendRuntimeMan
         $latestArticles = PageLoader::list(new PageListingRequestData(
             language: $language,
             site: $site,
-            limit: 4,
+            limit: BlogCreator::ARTICLES_LIST_LIMIT,
             ordering: $this->metaPageOrder($typeMeta, 'ordering') ?? PageOrderEnum::Latest,
             pageGroup: $this->metaString($typeMeta, 'page_group'),
             typeKey: $this->metaString($typeMeta, 'page_type'),
@@ -299,7 +304,7 @@ final class BlogFrontendRuntimeManifestContributor implements FrontendRuntimeMan
         $latestArticles = PageLoader::list(new PageListingRequestData(
             language: $language,
             site: $site,
-            limit: 4,
+            limit: BlogCreator::ARTICLES_LIST_LIMIT,
             ordering: PageOrderEnum::Latest,
             withImage: true,
             morphModel: Article::class,
@@ -326,7 +331,7 @@ final class BlogFrontendRuntimeManifestContributor implements FrontendRuntimeMan
         $latestArticles = PageLoader::list(new PageListingRequestData(
             language: $language,
             site: $site,
-            limit: 4,
+            limit: BlogCreator::ARTICLES_LIST_LIMIT,
             ordering: PageOrderEnum::Latest,
             withImage: true,
             morphModel: Article::class,
@@ -358,7 +363,7 @@ final class BlogFrontendRuntimeManifestContributor implements FrontendRuntimeMan
         ));
     }
 
-    private function layoutUsesArchiveWidget(FrontendContextReader $context): bool
+    private function layoutUsesWidget(FrontendContextReader $context, WidgetComponentEnum $component): bool
     {
         $containers = $context->layout()?->containers;
 
@@ -384,7 +389,7 @@ final class BlogFrontendRuntimeManifestContributor implements FrontendRuntimeMan
             ->with('blueprint')
             ->whereIn('key', $widgetKeys)
             ->get()
-            ->contains(fn (Widget $widget): bool => $widget->getMetaComponent() === WidgetComponentEnum::Archives->value);
+            ->contains(fn (Widget $widget): bool => $widget->getMetaComponent() === $component->value);
     }
 
     private function prepareFoundationThemeRuntimeData(FrontendContextReader $context, Pageable&Model $page, Site $site, Language $language): void
@@ -430,6 +435,21 @@ final class BlogFrontendRuntimeManifestContributor implements FrontendRuntimeMan
         }
 
         $context->setFrontendData('foundation.page.home', $site->getHomePage($language));
+    }
+
+    /** The widget would look for the page's tags itself, while the page is drawn. */
+    private function prepareRelatedArticlesOfOrdinaryPage(FrontendContextReader $context, Pageable&Model $page, Site $site, Language $language): void
+    {
+        $articleMeta = BuildArticleMetaDataAction::run(page: $page, site: $site, language: $language);
+
+        if ($articleMeta->tags->isEmpty()) {
+            // Without tags there is nothing to relate by; do not fall back to every article.
+            $context->setFrontendData('blog.related_articles', new EloquentCollection);
+
+            return;
+        }
+
+        $this->prepareRelatedArticles($context, $page, $site, $language, $articleMeta);
     }
 
     private function prepareRelatedArticles(

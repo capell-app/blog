@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace Capell\Blog\Console\Commands;
 
-use Capell\Blog\Actions\SeedBlogPublishingSurfaceAction;
+use Capell\Blog\Actions\SetupBlogPackageAction;
+use Capell\Blog\Providers\BlogServiceProvider;
+use Capell\Core\Facades\CapellCore;
+use Capell\Core\Support\Install\ConsoleProgressReporter;
 use Illuminate\Console\Command;
 
 class SetupCommand extends Command
@@ -23,10 +26,8 @@ class SetupCommand extends Command
      */
     public function handle(): int
     {
-        SeedBlogPublishingSurfaceAction::run();
-
         $this->newLine();
-        $this->info('Capell Blog setup successfully.');
+        SetupBlogPackageAction::run(CapellCore::getPackage(BlogServiceProvider::$packageName), [], new ConsoleProgressReporter($this));
 
         return self::SUCCESS;
     }

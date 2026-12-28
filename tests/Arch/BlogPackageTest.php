@@ -71,6 +71,7 @@ it('keeps blog package references inside the blog source package except intentio
     $rootPath = dirname(__DIR__, 4);
     $intentionalBridgePaths = [
         'packages/comments/src/Bridges/Blog/CommentsBlogBridge.php',
+        'packages/seo-suite/src/Bridges/Blog/ArticlesForAiReaders.php',
         'packages/seo-suite/src/Bridges/Blog/BlogSeoAuditResourceHeaderActionExtender.php',
         'packages/voyager-importer/src/Bridges/VoyagerBlogBridge.php',
     ];

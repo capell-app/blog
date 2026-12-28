@@ -24,6 +24,7 @@ test('can edit related widget', function (): void {
     $typeCreator = new BlogCreator;
     $widget = $typeCreator->relatedArticlesWidget();
 
+    $component = $widget->component;
     $newData = Widget::factory()->make();
 
     Blueprint::factory()->page()->state(['key' => 'home'])->create();
@@ -40,6 +41,7 @@ test('can edit related widget', function (): void {
         ->fillForm([
             'name' => $newData->name,
             'key' => $newData->key,
+            'meta.limit' => 4,
         ])
         ->assertSchemaStateSet([
             'name' => $newData->name,
@@ -53,5 +55,7 @@ test('can edit related widget', function (): void {
     expect($widget->refresh())
         ->name->toBe($newData->name)
         ->key->toBe($newData->key)
-        ->and($widget->meta['limit'] ?? null)->toBe(6);
+        ->and($widget->meta['limit'] ?? null)->toEqual(4)
+        ->and($widget->meta['exclude_types'] ?? null)->toBe(['home'])
+        ->and($widget->component)->toBe($component);
 });

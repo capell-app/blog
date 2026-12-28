@@ -53,7 +53,7 @@ return [
     'blog_archive_title' => 'Articles from :archive_month :archive_year.',
     'blog_archives_page' => 'Archives',
     'blog_archives_title' => 'Browse our archives of articles.',
-    'blog_intro' => 'Practical notes, release thinking, and implementation guidance for teams building with Capell.',
+    'blog_intro' => 'News from the building, and answers to what people ask us.',
     'blog_page' => 'Blog Posts',
     'editorial_calendar' => [
         'descriptions' => [
@@ -67,6 +67,7 @@ return [
     'popular_articles' => 'Popular Articles',
     'previous_article' => 'Previous article',
     'read_article' => 'Read article',
+    'recent_articles' => 'Recent Articles',
     'tag_feed_title' => ':feed_title: :tag_name',
     'tag_page' => 'Tag Page',
     'tag_page_title' => ':Tag_name Articles',

@@ -7,6 +7,7 @@ use BezhanSalleh\FilamentShield\Support\Utils;
 use Capell\Blog\Filament\Resources\Articles\ArticleResource;
 use Capell\Blog\Models\Article;
 use Capell\Blog\Policies\ArticlePolicy;
+use Capell\Core\Support\Publishing\PublishSentinel;
 use Capell\Tests\Fixtures\Models\User;
 use Filament\Facades\Filament;
 use Illuminate\Auth\Access\Gate as AuthGate;
@@ -35,7 +36,8 @@ it('resolves the article policy before runtime provider registration without hos
 
 it('requires the configured article permission for each strict resource ability', function (string $ability, string $affix, bool $recordAbility): void {
     $actor = User::factory()->create();
-    $article = new Article;
+    // A draft: deleting or restoring an article visitors see needs the publish right as well.
+    $article = (new Article)->forceFill(['visible_from' => PublishSentinel::draftValue()]);
     $arguments = $recordAbility ? [$article] : [Article::class];
     test()->actingAs($actor);
 

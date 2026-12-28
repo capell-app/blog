@@ -6,7 +6,7 @@ use Capell\Blog\Actions\EnsureArticlePublishingDefaultsAction;
 use Capell\Core\Enums\LayoutEnum;
 use Capell\Core\Models\Layout;
 
-it('keeps latest pages in default sidebars when adding latest articles', function (): void {
+it('leaves the sidebar of a layout the site has already as it is', function (): void {
     $layout = Layout::query()->create([
         'name' => 'Default',
         'key' => LayoutEnum::Default->value,
@@ -35,11 +35,7 @@ it('keeps latest pages in default sidebars when adding latest articles', functio
     EnsureArticlePublishingDefaultsAction::run();
 
     $containers = blogTestArray($layout->refresh()->containers);
-    $sidebarWidgetKeys = capell_test_collect(blogTestContainerWidgets($containers, 'sidebar'))
-        ->pluck('widget_key')
-        ->all();
+    $sidebarWidgetKeys = array_column(blogTestContainerWidgets($containers, 'sidebar'), 'widget_key');
 
-    expect($sidebarWidgetKeys)
-        ->toContain('latest-pages')
-        ->toContain('latest-articles');
+    expect($sidebarWidgetKeys)->toBe(['siblings', 'latest-pages']);
 });

@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Capell\Blog\Actions\EnsureArticlePublishingDefaultsAction;
 use Capell\Blog\Actions\GenerateArchiveUrlAction;
 use Capell\Blog\Bridges\SiteDiscovery\ArchivesSitemap;
 use Capell\Blog\Data\ArchiveLinkData;
@@ -187,6 +188,44 @@ test('archive page list articles by month/year', function (): void {
         );
 });
 
+test('the archive sidebar fills two slides with the latest articles', function (): void {
+    EnsureArticlePublishingDefaultsAction::run();
+
+    $blogCreator = resolve(BlogCreator::class);
+    $site = SiteDomain::factory()->default()->create()->site;
+    $archivesPage = $blogCreator->createArchivesPage($blogCreator->createBlogPage($site));
+    $archivePage = $blogCreator->createArchivePage($archivesPage);
+    $publishDate = CarbonImmutable::now()->subMonth()->startOfMonth();
+
+    $articles = Article::factory()
+        ->count(7)
+        ->site($site)
+        ->layout($blogCreator->createArticleLayout())
+        ->type($blogCreator->createArticlePageType())
+        ->withTranslations($site->languages)
+        ->sequence(fn (Sequence $sequence): array => [
+            'name' => 'Sidebar article ' . $sequence->index,
+            'visible_from' => $publishDate->addDays($sequence->index),
+        ])
+        ->create();
+
+    expect($articles->modelKeys())->toContain($archivePage->getKey());
+
+    get(GenerateArchiveUrlAction::run(blogTestPageUrl($archivePage->pageUrl), ArchiveMonthData::fromDate($publishDate)))
+        ->assertOk()
+        ->assertElementExists(
+            '.widget-article-pod ul',
+            function (AssertElement $elm) use ($articles): BaseAssert {
+                // Includes the article that shares its number with the archive page.
+                foreach ($articles->slice(1) as $article) {
+                    $elm->containsText((string) blogTestTranslation(blogTestArticle($article)->translation)->title);
+                }
+
+                return $elm->contains('li', count: 6);
+            },
+        );
+});
+
 test('archive page returns not found when selected month has no articles', function (): void {
     $blogCreator = resolve(BlogCreator::class);
 
@@ -294,7 +333,7 @@ test('archives sitemap labels follow the target language, not the application lo
     app()->setLocale('en');
 
     try {
-        $sitemapPage = (new ArchivesSitemap($site, $siteDomain, $language))->format($archiveMonth, $archivePage);
+        $sitemapPage = new ArchivesSitemap($site, $siteDomain, $language)->format($archiveMonth, $archivePage);
 
         expect($sitemapPage->label)->toBe($label . ' (2)');
     } finally {
@@ -369,7 +408,7 @@ test('archives sitemap skips a blog ancestor whose url became a stand-alone redi
     // A site seeder turned the Blog page's own URL row into a stand-alone redirect, leaving the page with no URL.
     $blogPage->pageUrl?->update(['pageable_type' => null, 'pageable_id' => null, 'type' => 'redirect', 'target_url' => '/newsletter']);
 
-    $nodes = (new ArchivesSitemap($site, $siteDomain, $siteDomain->language))->fetch();
+    $nodes = new ArchivesSitemap($site, $siteDomain, $siteDomain->language)->fetch();
 
     $top = $nodes->first();
 

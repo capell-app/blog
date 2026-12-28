@@ -30,7 +30,7 @@
 
         <div class="leading-tight tracking-wide">
             <span
-                class="text-secondary widget text-sm font-semibold dark:text-[var(--foundation-heading-fg)]"
+                class="text-secondary block text-sm font-semibold dark:text-[var(--foundation-heading-fg)]"
             >
                 {{ $author->name }}
             </span>

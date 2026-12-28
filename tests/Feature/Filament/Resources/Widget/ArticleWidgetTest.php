@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Capell\Blog\Support\Creator\BlogCreator;
+use Capell\LayoutBuilder\Filament\Resources\Widgets\Pages\CreateWidget;
 use Capell\LayoutBuilder\Filament\Resources\Widgets\Pages\EditWidget;
 use Capell\LayoutBuilder\Filament\Resources\Widgets\Pages\ListWidgets;
 use Capell\LayoutBuilder\Models\Widget;
@@ -41,6 +42,40 @@ test('can create article widget type', function (): void {
         'key' => str($newData->name)->slug()->toString(),
         'blueprint_id' => $type->id,
     ]);
+});
+
+test('an owner can create an article widget from the form', function (): void {
+    $type = (new BlogCreator)->createArticleWidgetType();
+
+    livewire(CreateWidget::class, ['type' => $type->getKey()])
+        ->assertSuccessful()
+        ->fillForm(['blueprint_id' => $type->getKey()])
+        ->fillForm([
+            'name' => 'Article body',
+            'key' => 'article-body',
+            'status' => true,
+            'meta.with_author' => true,
+        ])
+        ->call('create')
+        ->assertHasNoFormErrors();
+
+    $widget = Widget::query()->sole();
+
+    expect($widget->only(['name', 'key', 'blueprint_id', 'status']))->toBe([
+        'name' => 'Article body', 'key' => 'article-body', 'blueprint_id' => $type->id, 'status' => true,
+    ])->and($widget->meta['with_author'] ?? null)->toBeTrue();
+});
+
+test('the article widget form asks for a name', function (): void {
+    $type = (new BlogCreator)->createArticleWidgetType();
+
+    livewire(CreateWidget::class, ['type' => $type->getKey()])
+        ->fillForm(['blueprint_id' => $type->getKey()])
+        ->fillForm(['name' => null])
+        ->call('create')
+        ->assertHasFormErrors(['name' => 'required']);
+
+    expect(Widget::query()->count())->toBe(0);
 });
 
 test('can edit article widget', function (): void {

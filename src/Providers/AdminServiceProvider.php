@@ -16,10 +16,13 @@ use Capell\Blog\Enums\WidgetComponentEnum;
 use Capell\Blog\Enums\WidgetConfiguratorEnum;
 use Capell\Blog\Filament\Configurators\Articles\ArticlePageConfigurator;
 use Capell\Core\Facades\CapellCore;
+use Capell\Core\Models\Language;
 use Capell\Core\Models\Site;
 use Capell\Core\Support\Packages\PackageSurfaceRegistrar;
 use Capell\Core\Support\Packages\RegistersInstalledRuntime;
 use Capell\LayoutBuilder\Enums\ComponentTypeEnum;
+use Capell\LayoutBuilder\Support\Creator\KeptRecords;
+use Filament\Notifications\Notification;
 use Illuminate\Support\Collection;
 use Illuminate\Support\ServiceProvider;
 use Override;
@@ -45,6 +48,26 @@ final class AdminServiceProvider extends ServiceProvider
         $this->registerConfigurators();
         $this->registerDefaultPages();
         BlogNavigationBridge::registerListener();
+    }
+
+    /** @param  Collection<int, Language>|null  $languages */
+    private static function makeDefaultPages(Site $site, ?Collection $languages): void
+    {
+        $lines = KeptRecords::during(static function () use ($site, $languages): void {
+            EnsureBlogPublishingSurfaceAction::run(new BlogPublishingSurfaceRequestData(site: $site, languages: $languages));
+        })->lines();
+
+        if ($lines === []) {
+            return;
+        }
+
+        // Both default pages come here; the second notification replaces the first.
+        Notification::make('blog-setup-kept')
+            ->info()
+            ->title(__('capell-blog::messages.setup_kept_changes'))
+            ->body(implode(' ', array_map(e(...), $lines)))
+            ->persistent()
+            ->send();
     }
 
     private function registerResources(): void
@@ -105,17 +128,9 @@ final class AdminServiceProvider extends ServiceProvider
     private function registerDefaultPages(): void
     {
         CapellAdmin::serving(function (): void {
-            CapellCore::addDefaultPage('blog', 'Blog', function (Site $site, ?Collection $languages): void {
-                EnsureBlogPublishingSurfaceAction::run(
-                    new BlogPublishingSurfaceRequestData(site: $site, languages: $languages),
-                );
-            });
+            CapellCore::addDefaultPage('blog', 'Blog', self::makeDefaultPages(...));
 
-            CapellCore::addDefaultPage('archives', 'Blog Archives', function (Site $site, ?Collection $languages): void {
-                EnsureBlogPublishingSurfaceAction::run(
-                    new BlogPublishingSurfaceRequestData(site: $site, languages: $languages),
-                );
-            });
+            CapellCore::addDefaultPage('archives', 'Blog Archives', self::makeDefaultPages(...));
         });
     }
 }

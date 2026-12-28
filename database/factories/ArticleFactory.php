@@ -35,7 +35,7 @@ class ArticleFactory extends Factory
     public function definition(): array
     {
         return [
-            'name' => fn () => $this->faker->realTextBetween(2, 60),
+            'name' => fn () => $this->faker->unique()->realTextBetween(20, 60),
             'layout_id' => fn (): int => $this->resolveArticleLayout()->id,
             'blueprint_id' => fn (): int => $this->resolveArticlePageType()->id,
             'site_id' => Site::factory()->withTranslations(),

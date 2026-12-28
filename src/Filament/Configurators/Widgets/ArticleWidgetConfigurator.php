@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Capell\Blog\Filament\Configurators\Widgets;
 
 use Capell\LayoutBuilder\Filament\Components\Forms\Widget\AdminSchema;
+use Capell\LayoutBuilder\Filament\Components\Forms\Widget\CreateDetailsSchema;
 use Capell\LayoutBuilder\Filament\Components\Forms\Widget\SettingsSchema;
 use Capell\LayoutBuilder\Filament\Configurators\Widgets\DefaultWidgetConfigurator;
 use Filament\Forms\Components\Checkbox;
@@ -25,7 +26,15 @@ class ArticleWidgetConfigurator extends DefaultWidgetConfigurator
 
         return match ($operation) {
             'create', 'createOption', 'replicate' => [
-                $this->articleSettingsSchema(),
+                CreateDetailsSchema::make($configurator),
+                Section::make(__('capell-admin::generic.settings'))
+                    ->columns()
+                    ->compact()
+                    ->icon(Heroicon::OutlinedCog6Tooth)
+                    ->schema([
+                        ...SettingsSchema::make($configurator),
+                        $this->articleSettingsSchema(),
+                    ]),
             ],
             'editOption' => [
                 Section::make(__('capell-admin::generic.settings'))

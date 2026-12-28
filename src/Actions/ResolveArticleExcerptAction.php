@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Capell\Blog\Actions;
 
+use Capell\Blog\Models\Article;
+use Capell\Core\Actions\PublicRead\ResolvePublicPageTextAction;
 use Capell\Core\Models\Translation;
 use Illuminate\Support\Str;
 use Lorisleiva\Actions\Concerns\AsFake;
@@ -16,20 +18,24 @@ use Lorisleiva\Actions\Concerns\AsObject;
  * when no summary was authored, but that fallback keeps up to 200 words. Feed
  * descriptions need a short, single-line, entity-safe excerpt instead.
  *
- * @method static string run(?Translation $translation, int $limit = 200)
+ * Pass the article so that an excerpt is not made from text its page hides.
+ *
+ * @method static string run(?Translation $translation, int $limit = 200, ?Article $article = null, ?bool $textHidden = null)
  */
 final class ResolveArticleExcerptAction
 {
     use AsFake;
     use AsObject;
 
-    public function handle(?Translation $translation, int $limit = 200): string
+    public function handle(?Translation $translation, int $limit = 200, ?Article $article = null, ?bool $textHidden = null): string
     {
         if (! $translation instanceof Translation) {
             return '';
         }
 
-        $summary = $translation->summary;
+        $summary = $article instanceof Article
+            ? ResolvePublicPageTextAction::run($article, $translation, $textHidden)->summary
+            : $translation->summary;
         $text = $this->normalise(is_string($summary) ? $summary : '');
 
         if ($text === '') {

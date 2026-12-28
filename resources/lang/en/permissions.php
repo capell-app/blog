@@ -20,5 +20,6 @@ return [
     'subjects' => [
         'Article' => 'Articles',
         'Tag' => 'Tags',
+        'ListArticlesFilamentWidget' => 'Articles widget',
     ],
 ];

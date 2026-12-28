@@ -7,7 +7,9 @@ namespace Capell\Blog\Actions;
 use Capell\Blog\Data\BlogResultItemData;
 use Capell\Blog\Data\BlogResultsViewData;
 use Capell\Blog\Models\Article;
+use Capell\Core\Contracts\Pageable;
 use Capell\Core\Enums\AssetComponentEnum;
+use Capell\Core\Support\PublicRead\PublicPageTextRegistry;
 use Capell\Frontend\Contracts\RenderedModelTracker;
 use Capell\Frontend\Facades\Frontend;
 use Capell\Frontend\Support\View\PublicModelMeta;
@@ -74,9 +76,15 @@ final class BuildBlogResultsViewDataAction
             }
         }
 
+        // The layout says whether a page's text is hidden, and so whether a summary may be made from it.
+        $pages = $items->filter(fn (mixed $item): bool => $item instanceof Pageable && $item instanceof Model)->values();
+        new EloquentCollection($pages->all())->loadMissing('layout');
+        $listed = array_values($pages->all());
+        $hidden = array_combine(array_map(spl_object_id(...), $listed), resolve(PublicPageTextRegistry::class)->areHidden($listed));
+
         return array_values($items
             ->map(fn (mixed $item): BlogResultItemData => $item instanceof Model
-                ? BlogResultItemData::fromModel($item)
+                ? BlogResultItemData::fromModel($item, $hidden[spl_object_id($item)] ?? null)
                 : BlogResultItemData::blank())
             ->values()
             ->all());

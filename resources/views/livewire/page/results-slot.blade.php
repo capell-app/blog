@@ -18,7 +18,7 @@
 @endphp
 
 <div
-    class="capell-page-results-slot capell-blog-results results @container mx-auto w-full max-w-[1200px] px-[6%] pb-12 xl:px-0"
+    class="capell-page-results-slot capell-blog-results results @container mx-auto w-full max-w-[1200px] px-[6%] pt-8 pb-12 in-[.layout-container]:px-0 xl:px-0"
     data-blog-results
 >
     <div
@@ -39,7 +39,7 @@
         <div class="min-w-0">
             @if ($currentPageIsEmpty)
                 <div
-                    class="rounded-lg border border-slate-200 bg-white p-5 shadow-sm md:p-8"
+                    class="rounded-[var(--foundation-radius,0.5rem)] border border-[var(--foundation-border,#e2e8f0)] bg-[var(--foundation-card-bg,#fff)] p-5 md:p-8"
                 >
                     <x-capell::no-results>
                         @safeBlogHtml($noResultsText)
@@ -48,7 +48,7 @@
             @else
                 <div
                     @class([
-                        'grid w-full max-w-full min-w-0 gap-5 overflow-hidden transition-opacity duration-150',
+                        'grid w-full max-w-full min-w-0 items-start gap-5 transition-opacity duration-150',
                         '@3xl:grid-cols-2' => $columns >= 2,
                         '@7xl:grid-cols-3' => $columns >= 3,
                     ])
@@ -68,7 +68,7 @@
                             :image="$withImage ? $resultItem?->image : null"
                             :link-text="__('capell-blog::generic.read_article')"
                             :publish-date="$item->getPublishDate()"
-                            :summary="$resultItem?->translation?->summary"
+                            :summary="$resultItem?->summary"
                             :title="$resultItem?->translation?->title"
                             :url="$resultItem?->url"
                             :square-image="$resultItem?->squareImage ?? false"
@@ -91,7 +91,7 @@
             :wire-links="true"
             :with-summary="$withPaginationSummary"
             scroll-to-element="#capell-blog-results-top"
-            class="my-6 mt-10 flex flex-col items-center justify-center gap-5 rounded-lg border border-slate-200 bg-white/95 p-4 shadow-sm ring-1 ring-slate-950/5 transition lg:mt-14 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+            class="mt-10 mb-6 flex flex-col items-center justify-center gap-5"
         />
     @endif
 </div>

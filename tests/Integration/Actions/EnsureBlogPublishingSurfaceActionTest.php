@@ -225,7 +225,8 @@ it('updates existing tag pages to the tag results layout without duplicating the
     $surface = EnsureBlogPublishingSurfaceAction::run($site);
     $legacyResultsLayout = Layout::query()->where('key', LayoutEnum::Results->value)->firstOrFail();
 
-    $surface->tagPage->forceFill(['layout_id' => $legacyResultsLayout->id])->save();
+    // As Blog left the page before it had a layout of its own.
+    Page::query()->whereKey($surface->tagPage->id)->toBase()->update(['layout_id' => $legacyResultsLayout->id, 'updated_at' => now()->subDay()]);
 
     $updatedSurface = EnsureBlogPublishingSurfaceAction::run($site);
     $tagResultsLayout = Layout::query()->where('key', BlogLayoutEnum::TagResults->value)->firstOrFail();

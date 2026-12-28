@@ -452,12 +452,16 @@ it('refreshes archive counts and search before synchronous HTML invalidation fin
             return;
         }
 
-        $requestsAfterPurge++;
+        // The article's own addresses are cleared first, then its site. The archive is one of the site's.
+        if (++$requestsAfterPurge < 2) {
+            return;
+        }
+
         get($archiveUrl)->assertOk()->assertSeeText('Scheduled launch post');
         expect(FlushSiteDiscoverySearchRegistryAction::version())->toBeGreaterThan($searchVersion);
     });
 
     travelTo($due);
     expect(InvalidateDueScheduledPublicationCachesAction::run($due))->toBe(1)
-        ->and($requestsAfterPurge)->toBe(1);
+        ->and($requestsAfterPurge)->toBe(2);
 });

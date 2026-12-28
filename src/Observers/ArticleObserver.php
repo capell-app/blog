@@ -6,6 +6,11 @@ namespace Capell\Blog\Observers;
 
 use Capell\Blog\Actions\ClearBlogContentCacheAction;
 use Capell\Blog\Models\Article;
+use Capell\Core\Actions\FindPageUrlRestorationConflictAction;
+use Capell\Core\Models\PageUrl;
+use Capell\Core\Support\Publishing\PageReviewGuard;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Validation\ValidationException;
 
 class ArticleObserver
 {
@@ -26,6 +31,32 @@ class ArticleObserver
         }
     }
 
+    /** A new article visitors would see is a publication, so it needs the publish right. */
+    public function creating(Article $article): void
+    {
+        PageReviewGuard::refuseUnreviewedChange($article);
+    }
+
+    public function updating(Article $article): void
+    {
+        PageReviewGuard::refuseUnreviewedDates($article);
+    }
+
+    public function deleting(Article $article): void
+    {
+        PageReviewGuard::refuseUnreviewedChange($article);
+    }
+
+    public function restoring(Article $article): void
+    {
+        PageReviewGuard::refuseUnreviewedChange($article);
+
+        $conflict = FindPageUrlRestorationConflictAction::run($this->addressesInBin($article));
+        if ($conflict instanceof PageUrl) {
+            throw ValidationException::withMessages(['url' => __('capell-blog::article.address_in_use', ['url' => $conflict->url])]);
+        }
+    }
+
     public function saved(Article $article): void
     {
         $this->clearCache($article);
@@ -38,7 +69,24 @@ class ArticleObserver
 
     public function restored(Article $article): void
     {
+        PageUrl::onlyTrashed()->whereKey($this->addressesInBin($article)->modelKeys())->restore();
         $this->clearCache($article);
+    }
+
+    /**
+     * Undoing an import puts the address of an article in the bin too. An article that somebody deletes keeps its own, and
+     * then an address in the bin is one it gave up earlier.
+     *
+     * @return Collection<int, PageUrl>
+     */
+    private function addressesInBin(Article $article): Collection
+    {
+        $addresses = PageUrl::withTrashed()
+            ->where('pageable_type', $article->getMorphClass())
+            ->where('pageable_id', $article->getKey())
+            ->get();
+
+        return $addresses->contains(static fn (PageUrl $address): bool => ! $address->trashed()) ? new Collection : $addresses;
     }
 
     private function clearCache(Article $article): void

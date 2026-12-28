@@ -6,6 +6,7 @@ namespace Capell\Blog\Console\Commands;
 
 use Capell\Blog\Actions\CreateBlogHeroDemoContentAction;
 use Capell\Core\Models\Site;
+use Capell\LayoutBuilder\Support\Creator\KeptRecords;
 use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -29,14 +30,20 @@ final class HeroDemoCommand extends Command
         $siteTotal = $sites->count();
         $siteNumber = 0;
 
-        foreach ($sites as $site) {
-            $siteNumber++;
-            $this->info(sprintf('[%d/%d] Creating blog hero demo content for "%s".', $siteNumber, $siteTotal, $site->name));
-            CreateBlogHeroDemoContentAction::run($site);
-            $this->info(sprintf('Demo hero content has been successfully created for site: %s', $site->name));
-        }
+        $kept = KeptRecords::during(function () use ($sites, $siteTotal, &$siteNumber): void {
+            foreach ($sites as $site) {
+                $siteNumber++;
+                $this->info(sprintf('[%d/%d] Creating blog hero demo content for "%s".', $siteNumber, $siteTotal, $site->name));
+                CreateBlogHeroDemoContentAction::run($site);
+                $this->info(sprintf('Demo hero content has been successfully created for site: %s', $site->name));
+            }
+        });
 
         $this->info('Hero demo content inserted successfully.');
+
+        foreach ($kept->lines() as $line) {
+            $this->line($line);
+        }
 
         return self::SUCCESS;
     }

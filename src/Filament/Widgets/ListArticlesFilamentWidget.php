@@ -9,13 +9,17 @@ use Capell\Admin\Filament\Components\Tables\Actions\VisitUrlAction;
 use Capell\Admin\Filament\Components\Tables\Columns\DateColumn;
 use Capell\Admin\Filament\Components\Tables\Columns\Page\PageNameColumn;
 use Capell\Admin\Filament\Resources\Sites\SiteResource;
+use Capell\Admin\Policies\Concerns\ResolvesShieldPermission;
 use Capell\Admin\Support\Loader\SiteLoader;
+use Capell\Admin\Support\Permissions\CapellAbility;
 use Capell\Blog\Actions\ApplyPreferredLanguageOrderAction;
 use Capell\Blog\Filament\Resources\Articles\ArticleResource;
 use Capell\Blog\Models\Article;
 use Capell\Core\Actions\GetEditPageResourceUrlAction;
 use Capell\Core\Contracts\Pageable;
+use Capell\Core\Enums\Install\InstallMode;
 use Capell\Core\Models\Site;
+use Capell\Core\Support\Permissions\SiteAccess;
 use Filament\Actions\Action;
 use Filament\Support\Enums\Alignment;
 use Filament\Tables\Columns\Layout\Split;
@@ -32,12 +36,31 @@ use Override;
 
 class ListArticlesFilamentWidget extends BaseWidget
 {
-    use HasWidgetShield;
+    use HasWidgetShield {
+        HasWidgetShield::canView as shieldCanView;
+    }
+    use ResolvesShieldPermission;
 
     /** @var int|string|array<string, int|null> */
     protected int|string|array $columnSpan = ['md' => 1];
 
     protected static ?int $sort = 5;
+
+    /**
+     * Shield asks the signed-in person's own roles, which in an application's own panel are the application's.
+     *
+     * The widget lists articles and links to them, so its own right is not enough: the person must also be allowed to
+     * open the list of articles. Shield knows no right for a widget that is on none of the panel's dashboards, and
+     * then allows everybody.
+     */
+    public static function canView(): bool
+    {
+        $holdsItsRight = InstallMode::isEmbedded()
+            ? CapellAbility::allows(self::permission('view', class_basename(static::class)))
+            : static::shieldCanView();
+
+        return $holdsItsRight && ArticleResource::canViewAny();
+    }
 
     /**
      * @return Builder<Model>
@@ -69,23 +92,15 @@ class ListArticlesFilamentWidget extends BaseWidget
     public function table(Table $table): Table
     {
         return $table
-            ->query(
-                function (): Builder {
-                    /** @var class-string<Article> $model */
-                    $model = Article::class;
-
-                    return $model::query()
-                        ->with([
-                            'author',
-                            'editor',
-                            'site.siteDomains',
-                            'translations.language',
-                            'type',
-                            'blueprint',
-                            'pageUrl.siteDomain',
-                        ]);
-                },
-            )
+            ->query(fn (): Builder => SiteAccess::current()->query(Article::class)->with([
+                'author',
+                'editor',
+                'site.siteDomains',
+                'translations.language',
+                'type',
+                'blueprint',
+                'pageUrl.siteDomain',
+            ]))
             ->searchable(false)
             ->heading($this->tableHeading())
             ->columns($this->tableColumns())

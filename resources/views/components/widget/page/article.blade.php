@@ -26,7 +26,8 @@
     $secondaryContainers = ['sidebar'];
     $publishedDate = $articleRenderData->publishedDate;
     $summary = $articleRenderData->summary;
-    $articleMeta = app(RenderHookRegistry::class)->renderAll(
+    // Without an article the hook would look for one in the database.
+    $articleMeta = $articleMetaData === null ? '' : app(RenderHookRegistry::class)->renderAll(
         RenderHookLocation::ArticleMeta,
         [
             'withAuthor' => $withAuthor,

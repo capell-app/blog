@@ -15,6 +15,7 @@ use Capell\Core\Models\PageUrl;
 use Capell\Core\Models\Site;
 use Capell\Core\Models\SiteDomain;
 use Capell\Core\Models\Translation;
+use Capell\Core\Support\PublicRead\PublicPageTextRegistry;
 use Capell\Tags\Models\Tag;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
@@ -46,6 +47,8 @@ final class BuildBlogFeedXmlAction
         $articles = Article::query()
             ->with([
                 'author',
+                // Says whether the article's text is hidden from visitors.
+                'layout',
                 'translation' => static function (Relation $query) use ($language): void {
                     $query->where('language_id', $language->id);
                 },
@@ -147,8 +150,9 @@ final class BuildBlogFeedXmlAction
         $feedUrl = $this->feedUrl($domain, 'xml', $tag);
         $updatedAt = $this->updatedAt($articles);
 
+        $hidden = $this->hiddenTexts($articles);
         $items = $articles
-            ->map(fn (Article $article): string => $this->rssItem($article))
+            ->map(fn (Article $article): string => $this->rssItem($article, $hidden[spl_object_id($article)]))
             ->implode("\n");
 
         return <<<XML
@@ -166,13 +170,24 @@ final class BuildBlogFeedXmlAction
 XML;
     }
 
-    private function rssItem(Article $article): string
+    /**
+     * @param  EloquentCollection<int, Article>  $articles
+     * @return array<int, bool> by object id
+     */
+    private function hiddenTexts(EloquentCollection $articles): array
+    {
+        $listed = array_values($articles->all());
+
+        return array_combine(array_map(spl_object_id(...), $listed), resolve(PublicPageTextRegistry::class)->areHidden($listed));
+    }
+
+    private function rssItem(Article $article, bool $textHidden): string
     {
         $translation = $article->translation;
         $pageUrl = $article->pageUrl;
         $url = $pageUrl instanceof PageUrl ? $pageUrl->full_url : '';
         $publishedAt = $article->getPublishDate() ?? $article->created_at;
-        $description = ResolveArticleExcerptAction::run($translation instanceof Translation ? $translation : null);
+        $description = ResolveArticleExcerptAction::run($translation instanceof Translation ? $translation : null, article: $article, textHidden: $textHidden);
 
         return <<<XML
     <item>
@@ -194,8 +209,9 @@ XML;
         $feedUrl = $this->feedUrl($domain, 'atom', $tag);
         $updatedAt = $this->updatedAt($articles);
 
+        $hidden = $this->hiddenTexts($articles);
         $entries = $articles
-            ->map(fn (Article $article): string => $this->atomEntry($article))
+            ->map(fn (Article $article): string => $this->atomEntry($article, $hidden[spl_object_id($article)]))
             ->implode("\n");
 
         return <<<XML
@@ -211,17 +227,17 @@ XML;
 XML;
     }
 
-    private function atomEntry(Article $article): string
+    private function atomEntry(Article $article, bool $textHidden): string
     {
         $translation = $article->translation;
         $pageUrl = $article->pageUrl;
         $url = $pageUrl instanceof PageUrl ? $pageUrl->full_url : '';
         $publishedAt = $this->date($article->getPublishDate() ?? $article->created_at);
-        $summary = ResolveArticleExcerptAction::run($translation instanceof Translation ? $translation : null);
+        $summary = ResolveArticleExcerptAction::run($translation instanceof Translation ? $translation : null, article: $article, textHidden: $textHidden);
         $updatedAt = $this->date($article->updated_at ?? $article->getPublishDate() ?? $article->created_at);
         $articleAuthor = $article->author;
         $author = $articleAuthor instanceof Model && is_string($articleAuthor->getAttribute('name')) && $articleAuthor->getAttribute('name') !== ''
-            ? "\n    <author><name>{$this->escape((string) $articleAuthor->getAttribute('name'))}</name></author>"
+            ? "\n    <author><name>{$this->escape($articleAuthor->getAttribute('name'))}</name></author>"
             : '';
 
         return <<<XML

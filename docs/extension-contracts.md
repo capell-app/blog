@@ -11,6 +11,15 @@ $inputs = []; // Supply the arguments required by the action handle() method.
 resolve(\Capell\Blog\Actions\InstallBlogPackageAction::class)->handle(...$inputs);
 ```
 
+<!-- example: action setup -->
+
+```php
+<?php
+declare(strict_types=1);
+$package = \Capell\Core\Facades\CapellCore::getPackage('capell-app/blog');
+\Capell\Blog\Actions\SetupBlogPackageAction::run($package);
+```
+
 <!-- example: action sanitizeBlogHtml -->
 
 ```php

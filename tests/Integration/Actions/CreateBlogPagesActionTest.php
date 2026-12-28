@@ -10,6 +10,7 @@ use Capell\Core\Models\Layout;
 use Capell\Core\Models\Page;
 use Capell\Core\Models\Site;
 use Capell\LayoutBuilder\Actions\InstallPackageAction as LayoutBuilderInstallPackageAction;
+use Capell\LayoutBuilder\Models\Widget;
 use Illuminate\Database\Eloquent\Builder;
 
 beforeEach(function (): void {
@@ -36,15 +37,11 @@ it('creates the blog page hierarchy for the site', function (): void {
         ->and($surface->authorPage->refresh()->parent_id)->toBe($surface->blogPage->getKey());
 });
 
-it('adds the archives widget to the results layout sidebar during install', function (): void {
+it('leaves the results layout that Layout Builder made before it as it was', function (): void {
     $resultsLayout = blogTestLayout(Layout::query()->firstWhere('key', LayoutEnum::Results->value));
-    $containers = blogTestArray($resultsLayout->getAttribute('containers'));
 
-    expect($containers)->toBeArray();
-
-    $sidebarWidgetKeys = array_column(blogTestContainerWidgets($containers, 'sidebar'), 'widget_key');
-
-    expect($sidebarWidgetKeys)->toContain('archives');
+    expect(data_get($resultsLayout->containers, 'sidebar.widgets', []))->toBe([])
+        ->and(Widget::query()->where('key', 'archives')->where('status', true)->exists())->toBeTrue();
 });
 
 it('is safe to run twice for the same site without duplicating the blog root page', function (): void {

@@ -88,22 +88,15 @@ describe('from edit article', function (): void {
     test('required fields are required', function (): void {
         $article = Article::factory()->create();
 
-        livewire(EditArticle::class, ['record' => $article->getRouteKey()])
+        $editor = livewire(EditArticle::class, ['record' => $article->getRouteKey()])
             ->assertSuccessful()
-            ->callAction('create', [
-                'translations' => [
-                    'abc' => [
-                        'language_id' => $article->site->language_id,
-                        'title' => '',
-                        'meta' => [
-                            'slug' => '',
-                        ],
-                    ],
-                ],
-            ])
+            ->mountAction('create');
+        $translation = array_key_first($editor->get('mountedActions.0.data.translations'));
+
+        $editor->callMountedAction()
             ->assertHasFormErrors([
-                'translations.abc.title' => 'required',
-                'translations.abc.meta.slug' => 'required',
+                "translations.{$translation}.title" => 'required',
+                "translations.{$translation}.meta.slug" => 'required',
             ]);
     });
 });

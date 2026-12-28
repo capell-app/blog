@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace Capell\Blog\Policies;
 
+use Capell\Admin\Enums\CapellPermission;
 use Capell\Admin\Policies\Concerns\ResolvesShieldPermission;
 use Capell\Admin\Support\SiteScope;
 use Capell\Blog\Models\Article;
+use Capell\Core\Contracts\Permissions\UserAccess;
+use Capell\Core\Support\Publishing\PageReviewGuard;
 use Illuminate\Foundation\Auth\User;
 use Throwable;
 
@@ -38,10 +41,23 @@ final class ArticlePolicy
             && $this->canUseArticleSite($user, $article);
     }
 
+    /**
+     * Putting the article live, scheduling it, taking it down, or signing off its review: the same right as
+     * for a page.
+     */
+    public function publish(User $user, Article $article): bool
+    {
+        return $this->update($user, $article)
+            && (SiteScope::isGlobalActor($user)
+                || resolve(UserAccess::class)->hasPermission($user, CapellPermission::PublishPage->name()));
+    }
+
+    /** Taking down, or bringing back, an article visitors see needs the publish right too; see PageReviewGuard. */
     public function delete(User $user, Article $article): bool
     {
         return $this->hasPermission($user, 'delete')
-            && $this->canUseArticleSite($user, $article);
+            && $this->canUseArticleSite($user, $article)
+            && ! PageReviewGuard::requiresReview($user, $article);
     }
 
     public function deleteAny(User $user): bool
@@ -52,7 +68,8 @@ final class ArticlePolicy
     public function restore(User $user, Article $article): bool
     {
         return $this->hasPermission($user, 'restore')
-            && $this->canUseArticleSite($user, $article);
+            && $this->canUseArticleSite($user, $article)
+            && ! PageReviewGuard::requiresReview($user, $article);
     }
 
     public function restoreAny(User $user): bool
@@ -63,7 +80,8 @@ final class ArticlePolicy
     public function forceDelete(User $user, Article $article): bool
     {
         return $this->hasPermission($user, 'force_delete')
-            && $this->canUseArticleSite($user, $article);
+            && $this->canUseArticleSite($user, $article)
+            && ! PageReviewGuard::requiresReview($user, $article);
     }
 
     public function forceDeleteAny(User $user): bool
@@ -87,13 +105,7 @@ final class ArticlePolicy
      */
     private function hasAnyPermission(User $user, array $abilities): bool
     {
-        foreach ($abilities as $ability) {
-            if ($this->hasPermission($user, $ability)) {
-                return true;
-            }
-        }
-
-        return false;
+        return array_any($abilities, fn (string $ability): bool => $this->hasPermission($user, $ability));
     }
 
     private function hasPermission(User $user, string $ability): bool
@@ -103,7 +115,7 @@ final class ArticlePolicy
         }
 
         try {
-            return $user->checkPermissionTo(self::permission($ability, self::SUBJECT));
+            return resolve(UserAccess::class)->hasPermission($user, self::permission($ability, self::SUBJECT));
         } catch (Throwable) {
             return false;
         }
@@ -115,7 +127,6 @@ final class ArticlePolicy
             return true;
         }
 
-        return $user->getAssignedSiteIds()->contains($article->site_id);
-
+        return resolve(UserAccess::class)->assignedSiteIds($user)->contains($article->site_id);
     }
 }

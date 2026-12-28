@@ -200,7 +200,9 @@ class ArticlePageConfigurator extends DefaultPageConfigurator
             Livewire::make(PublishStatusPanel::class, [
                 'recordClass' => Article::class,
                 'recordId' => is_scalar($key) ? (int) $key : 0,
-            ]),
+            ])
+                // An article in the bin has nothing to publish: it is restored first. The panel does not find it.
+                ->visible(static fn (): bool => ! $record->trashed()),
         ];
     }
 

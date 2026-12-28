@@ -219,13 +219,15 @@ it('lets a site editor credit only people they can see, and keep an existing aut
     config()->set('permission.teams', true);
     resolve(PermissionRegistrar::class)->teams = true;
     $role = Role::query()->firstOrCreate(['name' => 'article-editor', 'guard_name' => 'web']);
-    foreach (['ViewAny:Article', 'View:Article', 'Update:Article'] as $name) {
+    foreach (['ViewAny:Article', 'View:Article', 'Update:Article', 'Publish:Page'] as $name) {
         $role->givePermissionTo(Permission::findOrCreate($name, 'web'));
     }
+
     $site = $article->site()->firstOrFail();
     $editor->assignRoleForSite($site, $role);
     $colleague = User::factory()->create(['name' => 'Site Colleague']);
     $colleague->assignRoleForSite($site, $role);
+
     $outsider = User::factory()->create(['name' => 'Outside Person']);
     resolve(PermissionRegistrar::class)->setPermissionsTeamId($article->site_id);
     test()->actingAs($editor);

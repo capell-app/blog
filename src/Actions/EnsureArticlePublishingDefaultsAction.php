@@ -35,7 +35,7 @@ class EnsureArticlePublishingDefaultsAction
             $blogCreator->createTagsWidget(Language::all());
             $blogCreator->relatedArticlesWidget();
 
-            $this->updateLayoutSidebars();
+            $this->createMissingLayouts();
         }
 
         $blogCreator->createArticleLayout(createWidgets: $createWidgets);
@@ -52,7 +52,11 @@ class EnsureArticlePublishingDefaultsAction
         $blogCreator->createTagPageType();
     }
 
-    private function updateLayoutSidebars(): void
+    /**
+     * A layout that the site has already carries pages somebody has finished, so Blog leaves it as it is: its cards stand
+     * in the Add widget window. A layout that is made here starts with them.
+     */
+    private function createMissingLayouts(): void
     {
         $layouts = [
             LayoutEnum::Results,
@@ -60,10 +64,11 @@ class EnsureArticlePublishingDefaultsAction
         ];
 
         foreach ($layouts as $layoutKey) {
-            $layout = Layout::query()->firstWhere('key', $layoutKey->value)
-                ?? resolve(LayoutCreator::class)->create($layoutKey);
+            if (Layout::query()->where('key', $layoutKey->value)->exists()) {
+                continue;
+            }
 
-            ApplyLayoutSidebarWidgetContributionsAction::run($layout);
+            ApplyLayoutSidebarWidgetContributionsAction::run(resolve(LayoutCreator::class)->create($layoutKey));
         }
     }
 }

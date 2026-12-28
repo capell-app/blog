@@ -22,6 +22,7 @@ use Capell\Blog\Policies\ArticlePolicy;
 use Capell\Blog\Support\BlogFrontendRuntimeManifestContributor;
 use Capell\Blog\Support\BlogModelRegistrar;
 use Capell\Blog\Support\BlogSidebarWidgetContributor;
+use Capell\Blog\Support\History\ArticleStateSerializer;
 use Capell\Blog\Support\Publishing\ScheduledArticlePublicationSweep;
 use Capell\ContentSections\Models\Section;
 use Capell\Core\Actions\RegisterBlazeOptimizedViewsAction;
@@ -29,6 +30,11 @@ use Capell\Core\Data\PageTypeData;
 use Capell\Core\Data\RenderableDefinitionData;
 use Capell\Core\Data\VendorAssetData;
 use Capell\Core\Enums\RenderableTypeEnum;
+use Capell\Core\EventSourcing\Aggregates\PageAggregate;
+use Capell\Core\EventSourcing\Rollback\RollbackValidatorRegistry;
+use Capell\Core\EventSourcing\Rollback\Validators\PageReferentialIntegrityRollbackValidator;
+use Capell\Core\EventSourcing\Rollback\Validators\PageUrlUniquenessRollbackValidator;
+use Capell\Core\EventSourcing\Support\EventSourcedRegistry;
 use Capell\Core\Facades\CapellCore;
 use Capell\Core\Models\Language;
 use Capell\Core\Models\Page;
@@ -43,6 +49,8 @@ use Capell\Frontend\Contracts\FrontendRuntimeManifestContributor;
 use Capell\Frontend\Events\FrontendRenderPreparing;
 use Capell\HtmlCache\Support\Cache\HtmlCacheWatchedModels;
 use Capell\LayoutBuilder\Contracts\LayoutSidebarWidgetContributor;
+use Capell\LayoutBuilder\Support\PublicPageText\PageTextWidgetRegistry;
+use Capell\LayoutBuilder\Support\Widgets\WidgetPickerCopyRegistry;
 use Capell\Tags\Models\Tag;
 use Capell\Tags\Support\TagModelRegistrar;
 use Composer\InstalledVersions;
@@ -56,6 +64,7 @@ use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Str;
 use InvalidArgumentException;
 use Livewire\Livewire;
 use Override;
@@ -109,6 +118,7 @@ final class BlogServiceProvider extends AbstractPackageServiceProvider
         $this
             ->registerRelationships()
             ->registerModels()
+            ->registerVersionHistory()
             ->registerPolicies()
             ->registerModelRelations()
             ->registerAboutCommand()
@@ -182,6 +192,18 @@ final class BlogServiceProvider extends AbstractPackageServiceProvider
         }
 
         BlogModelRegistrar::register();
+
+        return $this;
+    }
+
+    /** Each save of an article records a version, shown under History in the editor and restored from there. */
+    private function registerVersionHistory(): self
+    {
+        $this->app->make(EventSourcedRegistry::class)->register(Article::class, PageAggregate::class, ArticleStateSerializer::class);
+
+        $validators = $this->app->make(RollbackValidatorRegistry::class);
+        $validators->register(Article::class, PageUrlUniquenessRollbackValidator::class);
+        $validators->register(Article::class, PageReferentialIntegrityRollbackValidator::class);
 
         return $this;
     }
@@ -284,6 +306,18 @@ final class BlogServiceProvider extends AbstractPackageServiceProvider
                 blade: $widgetComponent->value,
             ));
         }
+
+        // The Article widget prints the article's own text, as Page content does on other pages.
+        $this->callAfterResolving(
+            PageTextWidgetRegistry::class,
+            static fn (PageTextWidgetRegistry $widgets): PageTextWidgetRegistry => $widgets->register(WidgetComponentEnum::Article->value),
+        );
+
+        $this->callAfterResolving(WidgetPickerCopyRegistry::class, static function (WidgetPickerCopyRegistry $registry): void {
+            foreach (WidgetComponentEnum::cases() as $widgetComponent) {
+                $registry->registerLines($widgetComponent->value, static fn (string $field): mixed => trans('capell-blog::widget_picker.' . Str::snake($widgetComponent->name) . '.' . $field), $widgetComponent->icon());
+            }
+        });
 
         return $this;
     }

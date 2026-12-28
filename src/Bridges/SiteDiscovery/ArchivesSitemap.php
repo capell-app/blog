@@ -7,7 +7,8 @@ namespace Capell\Blog\Bridges\SiteDiscovery;
 use Capell\Blog\Actions\GenerateArchiveUrlAction;
 use Capell\Blog\Data\ArchiveMonthData;
 use Capell\Blog\Enums\BlogTypeGroupEnum;
-use Capell\Blog\Support\Loader\BlogLoader;
+use Capell\Blog\Models\Article;
+use Capell\Blog\Support\PageArchiveService;
 use Capell\Core\Contracts\Pageable;
 use Capell\Core\Models\Page;
 use Capell\SiteDiscovery\Data\SitemapPageData;
@@ -32,6 +33,12 @@ class ArchivesSitemap extends AbstractSitemapPages
         }
 
         $archivePage = $maybeArchivePage;
+        $archivePage->loadMissing(['blueprint', 'translations']);
+
+        if (! SearchListing::allows($archivePage, $this->language)) {
+            return collect([]);
+        }
+
         $monthChildren = $this->getArchiveMonths($archivePage);
 
         return SitemapChainBuilder::buildFromNearestPageWithUrl($archivePage->parent, $monthChildren, withEditUrl: $this->withEditUrl);
@@ -57,10 +64,11 @@ class ArchivesSitemap extends AbstractSitemapPages
      */
     private function getArchiveMonths(Page $archivePage): Collection
     {
-        $archives = BlogLoader::getArchives(
+        $archives = resolve(PageArchiveService::class)->getListedCountsByMonth(
             $this->site,
             $this->language,
             BlogTypeGroupEnum::Article->value,
+            fn (Article $article): bool => SearchListing::allows($article, $this->language),
         );
 
         return $archives->map(

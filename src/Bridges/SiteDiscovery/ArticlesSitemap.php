@@ -36,14 +36,13 @@ class ArticlesSitemap extends AbstractSitemapPages
         $articles = PageLoader::list(new PageListingRequestData(
             language: $this->language,
             site: $this->site,
-            limit: null,
             ordering: PageOrderEnum::Latest,
             pageGroup: BlogTypeGroupEnum::Article->value,
             morphModel: Article::class,
         ));
-        $articles->loadMissing(['translation', 'blueprint', 'pageUrl.siteDomain']);
+        $articles->loadMissing(['translation', 'translations', 'blueprint', 'pageUrl.siteDomain']);
 
-        $node->children = $articles->map(
+        $node->children = $articles->filter(fn (Pageable $child): bool => SearchListing::allows($child, $this->language))->map(
             fn (Pageable $child): SitemapPageData => SitemapPageData::fromPage($child, withEditUrl: $this->withEditUrl),
         )
             ->values();

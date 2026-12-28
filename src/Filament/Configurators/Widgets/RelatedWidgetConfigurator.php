@@ -82,38 +82,39 @@ class RelatedWidgetConfigurator extends DefaultWidgetConfigurator
                         withComponentSection: false,
                         itemsSchema: [
                             Group::make([
-                                Checkbox::make('exclude_parent')
-                                    ->label(__('capell-layout-builder::form.exclude_parent')),
-                                Select::make('exclude_types')
-                                    ->label(__('capell-layout-builder::form.exclude_types'))
-                                    ->helperText(__('capell-layout-builder::generic.exclude_types_info'))
-                                    ->multiple()
-                                    ->options(
-                                        function (): array {
-                                            /** @var class-string<Blueprint> $model */
-                                            $model = Blueprint::class;
+                                Group::make([
+                                    Checkbox::make('exclude_parent')
+                                        ->label(__('capell-layout-builder::form.exclude_parent')),
+                                    Select::make('exclude_types')
+                                        ->label(__('capell-layout-builder::form.exclude_types'))
+                                        ->helperText(__('capell-layout-builder::generic.exclude_types_info'))
+                                        ->multiple()
+                                        ->options(
+                                            function (): array {
+                                                /** @var class-string<Blueprint> $model */
+                                                $model = Blueprint::class;
 
-                                            return $model::query()
-                                                ->pageType()
-                                                ->pluck('name', 'key')
-                                                ->toArray();
-                                        },
-                                    ),
-                            ]),
-                            Grid::make(3)
-                                ->schema([
-                                    TextInput::make('limit')
-                                        ->label(__('capell-layout-builder::form.limit')),
-                                    Checkbox::make('pagination')
-                                        ->label(__('capell-layout-builder::form.pagination'))
-                                        ->default(true),
-                                    CacheFrequencySelect::make('cache_frequency'),
+                                                return $model::query()
+                                                    ->pageType()
+                                                    ->pluck('name', 'key')
+                                                    ->toArray();
+                                            },
+                                        ),
                                 ]),
-                            ...ResultsSchema::make($configurator),
+                                Grid::make(3)
+                                    ->schema([
+                                        TextInput::make('limit')
+                                            ->label(__('capell-layout-builder::form.limit')),
+                                        Checkbox::make('pagination')
+                                            ->label(__('capell-layout-builder::form.pagination'))
+                                            ->default(true),
+                                        CacheFrequencySelect::make('cache_frequency'),
+                                    ]),
+                                ...ResultsSchema::make($configurator),
+                            ])->statePath('meta')->columnSpanFull(),
                         ],
                         renderingSchema: [
-                            ComponentSection::make()
-                                ->statePath('meta'),
+                            ComponentSection::make(),
                         ],
                     ),
                     WidgetAdminTab::make(),

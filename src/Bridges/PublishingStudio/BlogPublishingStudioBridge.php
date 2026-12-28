@@ -7,6 +7,7 @@ namespace Capell\Blog\Bridges\PublishingStudio;
 use Capell\Blog\Models\Article;
 use Capell\Core\Facades\CapellCore;
 use Capell\PublishingStudio\Contracts\EditorialCalendarEventContributor;
+use Capell\PublishingStudio\References\RecordRule;
 use Capell\PublishingStudio\WorkspaceRegistry;
 use Illuminate\Contracts\Foundation\Application;
 
@@ -34,6 +35,6 @@ final class BlogPublishingStudioBridge
             return;
         }
 
-        WorkspaceRegistry::register(Article::class);
+        WorkspaceRegistry::register(Article::class, rule: RecordRule::replacesLive());
     }
 }

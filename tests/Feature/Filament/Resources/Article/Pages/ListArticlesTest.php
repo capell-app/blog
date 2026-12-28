@@ -94,6 +94,7 @@ test('new article creates a draft with its search title, address and description
     Site::factory()->hasSiteDomains()->withTranslations()->create();
     resolve(BlogCreator::class)->createArticleLayout(createWidgets: false);
     resolve(BlogCreator::class)->createArticlePageType();
+
     $summary = str_repeat('A careful look at how the spring release changes publishing for small teams. ', 3);
 
     $component = livewire(ListArticles::class)
@@ -136,6 +137,7 @@ test('new article refuses a language the chosen site does not publish in', funct
     $site = Site::factory()->withTranslations()->create();
     resolve(BlogCreator::class)->createArticleLayout(createWidgets: false);
     resolve(BlogCreator::class)->createArticlePageType();
+
     $foreign = Language::factory()->create();
 
     livewire(ListArticles::class)
@@ -244,17 +246,31 @@ test('the editorial queue leads with image, title, author, tags, state, language
     }
 })->group('blog-editorial-queue');
 
-test('the queue uses the publication contract for article states', function (string $state, string $from, ?string $until, string $label): void {
+test('the queue uses the publication contract for article states', function (string $state, string $from, ?string $until, string $label, ?string $moment): void {
     $this->travelTo(new CarbonImmutable('2026-09-07 12:00:00'));
     $article = Article::factory()->withTranslations()->create(['visible_from' => $from, 'visible_until' => $until]);
 
-    livewire(ListArticles::class)->assertTableColumnExists('publication_state', publicationStateShows($label), $article);
+    livewire(ListArticles::class)->assertTableColumnExists('publication_state', publicationStateShows($state === 'scheduled' ? $label : __($label)), $article);
     expect($article->publishVisibilityState()->value)->toBe($state);
+
+    // The wording and the length of the month belong to Core, and change with its release; the day and
+    // time the badge's tooltip gives must be the article's own.
+    if ($moment !== null) {
+        livewire(ListArticles::class)->assertTableColumnExists(
+            'publication_state',
+            function (Column $column) use ($moment): bool {
+                $tooltip = $column->getTooltip();
+
+                return is_string($tooltip) && preg_match($moment, $tooltip) === 1;
+            },
+            $article,
+        );
+    }
 })->with([
-    ['draft', '2126-09-07 12:00:00', null, 'Draft'],
-    ['scheduled', '2026-09-09 12:00:00', null, '2d'],
-    ['published', '2026-09-06 12:00:00', null, 'Published'],
-    ['expired', '2026-09-05 12:00:00', '2026-09-06 12:00:00', 'Expired'],
+    ['draft', '2126-09-07 12:00:00', null, 'capell-admin::table.page_status_draft_short', null],
+    ['scheduled', '2026-09-09 12:00:00', null, '2d', '/\b9 Sep(tember)? 2026, 12:00/'],
+    ['published', '2026-09-06 12:00:00', null, 'capell-admin::table.page_status_published_short', null],
+    ['expired', '2026-09-05 12:00:00', '2026-09-06 12:00:00', 'capell-admin::table.page_status_expired_short', '/\b6 Sep(tember)? 2026, 12:00/'],
 ])->group('blog-editorial-states');
 
 test('translation gaps are separate from publication state and scoped to site languages', function (): void {
@@ -364,7 +380,7 @@ test('import remains secondary and honours registry permissions alongside header
     expect(array_keys($emptyActions[1]->getFlatActions()))->toBe(['allowed']);
 })->group('blog-editorial-extensions');
 
-test('site tab badges count each site\'s articles', function (): void {
+test("site tab badges count each site's articles", function (): void {
     $first = Site::factory()->withTranslations()->create();
     $second = Site::factory()->withTranslations()->create();
 
@@ -413,4 +429,18 @@ test('says why the list is empty when the account has no site assigned', functio
     livewire(ListArticles::class)
         ->assertSee(__('capell-blog::generic.empty_articles_no_site'))
         ->assertDontSee(__('capell-blog::generic.empty_articles'));
+});
+
+test('a deleted article is restored from its own row', function (): void {
+    $live = Article::factory()->withTranslations()->create();
+    $deleted = Article::factory()->withTranslations()->create();
+    $deleted->delete();
+
+    livewire(ListArticles::class)
+        ->assertTableActionHidden('restore', $live)
+        ->filterTable('trashed', false)
+        ->assertTableActionVisible('restore', $deleted)
+        ->callTableAction('restore', $deleted);
+
+    expect($deleted->refresh()->trashed())->toBeFalse();
 });

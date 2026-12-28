@@ -68,7 +68,7 @@ class FakerCommand extends Command
                 $site->name,
             ));
 
-            Article::factory()
+            $articles = Article::factory()
                 ->count($count)
                 ->site($site)
                 ->withTranslations($languages)
@@ -76,8 +76,10 @@ class FakerCommand extends Command
                 ->withTags()
                 ->create();
 
-            $this->backfillExampleImages($site);
-            $this->removeLocaleSuffixFromTitles($site);
+            // Only the articles made here: the others on the site are its owner's.
+            $articleIds = $articles->modelKeys();
+            $this->backfillExampleImages($articleIds);
+            $this->removeLocaleSuffixFromTitles($articleIds);
 
             $totalArticles += $count;
             $this->info(sprintf('Seeded %d articles in site "%s".', $count, $site->name));
@@ -92,10 +94,11 @@ class FakerCommand extends Command
         return Command::SUCCESS;
     }
 
-    private function backfillExampleImages(Site $site): void
+    /** @param  array<int, int|string>  $articleIds */
+    private function backfillExampleImages(array $articleIds): void
     {
         $articles = Article::query()
-            ->where('site_id', $site->id)
+            ->whereKey($articleIds)
             ->get();
 
         $articleCount = $articles->count();
@@ -127,11 +130,13 @@ class FakerCommand extends Command
     /**
      * The shared translation factory appends the locale to every title, which
      * reads as a defect on a public blog. Seeded articles keep the plain title.
+     *
+     * @param  array<int, int|string>  $articleIds
      */
-    private function removeLocaleSuffixFromTitles(Site $site): void
+    private function removeLocaleSuffixFromTitles(array $articleIds): void
     {
         Article::query()
-            ->where('site_id', $site->id)
+            ->whereKey($articleIds)
             ->with('translations.language')
             ->each(function (Article $article): void {
                 foreach ($article->translations as $translation) {

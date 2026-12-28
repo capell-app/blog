@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 return [
+    'address_in_use' => 'Dieser Artikel kann nicht wiederhergestellt werden, weil die Adresse :url inzwischen anders vergeben ist.',
     'delete_bulk_modal' => [
         'heading' => 'Diese Artikel löschen?',
         'description' => 'Dadurch wird jeder ausgewählte Artikel aus den öffentlichen Blog-Listen und Feeds entfernt, und seine Adresse lässt sich für Besucher nicht mehr laden (404). Sie können die Artikel über den Filter „Gelöschte Datensätze“ wiederherstellen.',

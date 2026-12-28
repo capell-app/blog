@@ -79,10 +79,12 @@
             "resolver": "permissions",
             "defaultRoles": {
                 "editor": {
-                    "Article": ["view_any", "view", "create", "update"]
+                    "Article": ["view_any", "view", "create", "update"],
+                    "ListArticlesFilamentWidget": ["view"]
                 },
                 "author": {
-                    "Article": ["view_any", "view", "create", "update"]
+                    "Article": ["view_any", "view", "create", "update"],
+                    "ListArticlesFilamentWidget": ["view"]
                 }
             },
             "subjects": {
@@ -108,7 +110,8 @@
                     "delete",
                     "delete_any",
                     "replicate"
-                ]
+                ],
+                "ListArticlesFilamentWidget": ["view"]
             }
         },
         {
@@ -173,7 +176,8 @@
             "migrationFiles": [
                 "2026_05_10_190842_01_create_articles_table",
                 "2026_08_28_000003_change_article_visibility_to_datetime",
-                "2026_12_09_000001_add_author_id_to_articles_table"
+                "2026_12_09_000001_add_author_id_to_articles_table",
+                "2026_12_23_000001_let_roles_that_publish_only_articles_keep_publishing"
             ]
         },
         {
@@ -218,6 +222,7 @@
     },
     "actions": {
         "install": "Capell\\Blog\\Actions\\InstallBlogPackageAction",
+        "setup": "Capell\\Blog\\Actions\\SetupBlogPackageAction",
         "sanitizeBlogHtml": "Capell\\Blog\\Actions\\SanitizeBlogHtmlAction"
     },
     "settings": [],
@@ -240,7 +245,8 @@
         "Update:Tag",
         "Delete:Tag",
         "DeleteAny:Tag",
-        "Replicate:Tag"
+        "Replicate:Tag",
+        "View:ListArticlesFilamentWidget"
     ],
     "capabilities": [
         "blog",
@@ -306,7 +312,8 @@
                 "Update:Tag",
                 "Delete:Tag",
                 "DeleteAny:Tag",
-                "Replicate:Tag"
+                "Replicate:Tag",
+                "View:ListArticlesFilamentWidget"
             ]
         }
     },

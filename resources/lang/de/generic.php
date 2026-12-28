@@ -53,7 +53,7 @@ return [
     'blog_archive_title' => 'Artikel aus :archive_month :archive_year.',
     'blog_archives_page' => 'Archive',
     'blog_archives_title' => 'Durchsuchen Sie unsere Artikelarchive.',
-    'blog_intro' => 'Praxisnahe Notizen, Gedanken zu Releases und Hinweise zur Umsetzung für Teams, die mit Capell arbeiten.',
+    'blog_intro' => 'Neues aus dem Haus und Antworten auf das, was Besucher uns fragen.',
     'blog_page' => 'Blogbeiträge',
     'editorial_calendar' => [
         'descriptions' => [
@@ -67,6 +67,7 @@ return [
     'popular_articles' => 'Beliebte Artikel',
     'previous_article' => 'Vorheriger Artikel',
     'read_article' => 'Artikel lesen',
+    'recent_articles' => 'Neueste Artikel',
     'tag_feed_title' => ':feed_title: :tag_name',
     'tag_page' => 'Tag-Seite',
     'tag_page_title' => 'Artikel mit :Tag_name',

@@ -7,6 +7,7 @@ namespace Capell\Blog\Livewire\Page;
 use Capell\Blog\Actions\BuildBlogResultsViewDataAction;
 use Capell\Blog\Data\BlogResultsViewData;
 use Capell\Blog\Models\Article;
+use Capell\Blog\Support\Creator\BlogCreator;
 use Capell\Blog\Support\Loader\TagLoader;
 use Capell\Core\Enums\PageOrderEnum;
 use Capell\Core\Models\Blueprint;
@@ -46,7 +47,6 @@ class Blog extends AbstractPage
         abort_unless($blueprint instanceof Blueprint, 404);
 
         $preparedResults = Frontend::getFrontendData('blog.results');
-        $preparedViewData = Frontend::getFrontendData('blog.results_view_data');
 
         if ($preparedResults instanceof Collection || $preparedResults instanceof LengthAwarePaginator) {
             $this->results = $preparedResults;
@@ -98,7 +98,7 @@ class Blog extends AbstractPage
         $this->latestArticles = PageLoader::list(new PageListingRequestData(
             language: $language,
             site: $site,
-            limit: 4,
+            limit: BlogCreator::ARTICLES_LIST_LIMIT,
             ordering: $ordering ?? PageOrderEnum::Latest,
             pageGroup: $pageGroup,
             typeKey: $typeKey,

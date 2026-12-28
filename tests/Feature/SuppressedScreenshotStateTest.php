@@ -41,10 +41,19 @@ it('opens the populated article index, actual article form and public blog', fun
     throw_unless($freshArticle->visible_from !== null, RuntimeException::class, 'The seeded Blog screenshot article has no visible_from timestamp.');
     expect($freshArticle->visible_from->isPast())->toBeTrue()->and($freshArticle->visible_until)->toBeNull();
     $this->get(blogSuppressedCaptureUrl('articles-admin-index'))->assertOk()->assertSee('Planning a content calendar');
-    $this->get(blogSuppressedCaptureUrl('create-edit-article-form'))->assertOk()->assertSee('tags')->assertSee('name');
+    $formUrl = str_replace('{first-record}', (string) $article->id, blogSuppressedCaptureUrl('create-edit-article-form'));
+    $this->get($formUrl)->assertOk()->assertSee('tags')->assertSee('Planning a content calendar');
     $this->get(blogSuppressedCaptureUrl('blog-admin-sidebar-menu-open'))->assertOk()->assertSee('Planning a content calendar')->assertSee('fi-topbar-open-collapse-sidebar-btn', false);
     auth()->logout();
     $this->get('http://' . $domain->domain . blogSuppressedCaptureUrl('blog-page-frontend-output'))->assertOk()->assertSee('Planning a content calendar');
+
+    // Bug caught: the picture of the archive asked for a fixed month and answered 404 once the example articles had moved on.
+    // The workbench loads its own routes first, and one of them answers every /screenshot-fixtures/blog/{screen}.
+    require dirname(__DIR__, 4) . '/workbench/routes/screenshot-fixtures-runner-phase-c.php';
+    require __DIR__ . '/../../workbench/routes/screenshot-fixtures.php';
+    $newest = Article::query()->latest('visible_from')->firstOrFail()->visible_from;
+    $this->get('http://' . $domain->domain . blogSuppressedCaptureUrl('archive-page-frontend-output'))
+        ->assertRedirect('http://' . $domain->domain . '/blog/archives/' . $newest?->format('Y-m'));
 });
 
 function blogSuppressedCaptureUrl(string $key): string

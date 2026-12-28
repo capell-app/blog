@@ -30,6 +30,7 @@ Blog is an **Available** Capell package in the **Capell Publishing** product gro
 - `packages/blog/database/migrations/2026_05_10_190842_01_create_articles_table.php`
 - `packages/blog/database/migrations/2026_08_28_000003_change_article_visibility_to_datetime.php`
 - `packages/blog/database/migrations/2026_12_09_000001_add_author_id_to_articles_table.php`
+- `packages/blog/database/migrations/2026_12_23_000001_let_roles_that_publish_only_articles_keep_publishing.php`
 
 ### Models
 
@@ -94,6 +95,7 @@ Blog is an **Available** Capell package in the **Capell Publishing** product gro
 - `ClearBlogContentCacheAction`
 - `ClearBlogTagCacheAction`
 - `ClearMergedTagCacheAction`
+- `CreateBlogDemoArticlesAction`
 - `CreateBlogHeroDemoContentAction`
 - `CreateBlogPagesAction`
 - `DuplicateArticleAction`
@@ -116,6 +118,7 @@ Blog is an **Available** Capell package in the **Capell Publishing** product gro
 - `SanitizeBlogHtmlAction`
 - `SeedBlogPublishingSurfaceAction`
 - `SeedBlogScreenshotFixtureAction`
+- `SetupBlogPackageAction`
 - `StoreArticleReadingTimeAction`
 - `UpdateArticleTagsAction`
 
@@ -160,6 +163,7 @@ Blog is an **Available** Capell package in the **Capell Publishing** product gro
 
 - `install: Capell\Blog\Actions\InstallBlogPackageAction`
 - `sanitizeBlogHtml: Capell\Blog\Actions\SanitizeBlogHtmlAction`
+- `setup: Capell\Blog\Actions\SetupBlogPackageAction`
 
 ### Console command classes
 
@@ -222,7 +226,7 @@ Blog is an **Available** Capell package in the **Capell Publishing** product gro
 - Required tables: `articles`.
 - Models: `Article`.
 - Core record references in migrations: `sites via site_id`, `layouts via layout_id`.
-- Migration files: `2026_05_10_190842_01_create_articles_table.php`, `2026_08_28_000003_change_article_visibility_to_datetime.php`, `2026_12_09_000001_add_author_id_to_articles_table.php`.
+- Migration files: `2026_05_10_190842_01_create_articles_table.php`, `2026_08_28_000003_change_article_visibility_to_datetime.php`, `2026_12_09_000001_add_author_id_to_articles_table.php`, `2026_12_23_000001_let_roles_that_publish_only_articles_keep_publishing.php`.
 - Migration impact: run host migrations through the package install flow before opening package surfaces.
 - Deletion/retention behaviour: migrations declare cascade-on-delete relationships; no timed pruning or retention schedule is declared in `capell.json`.
 

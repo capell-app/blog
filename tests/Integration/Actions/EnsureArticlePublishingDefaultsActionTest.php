@@ -44,12 +44,18 @@ it('installs article publishing page types layouts and widgets', function (): vo
         ->and($articleType->getMeta('suppress_layout_neighbor_links'))->toBeTrue()
         ->and($latestArticlesWidget->component)->toBe(WidgetComponentEnum::PageLatest->value)
         ->and($latestArticlesWidget->is_livewire)->toBeFalse()
+        ->and($latestArticlesWidget->getMeta('limit'))->toBe(6)
         ->and($articleContainers)->toHaveKey('latest')
+        // The article above already ends with a section's worth of space.
+        ->and(data_get($articleContainers, 'latest.meta.padding'))->toBe(['b-xl'])
+        ->and(data_get($articleContainers, 'latest.meta.margin'))->toBeNull()
         ->and(array_column(blogTestContainerWidgets($articleContainers, 'sidebar'), 'widget_key'))->not->toContain('latest-articles')
         ->and(array_column(blogTestContainerWidgets($articleContainers, 'latest'), 'widget_key'))->toContain('latest-articles');
 });
 
-it('updates default and results sidebars with article publishing widgets', function (): void {
+it('puts its cards beside the pages of a default and results layout it makes itself', function (): void {
+    Layout::query()->whereIn('key', [LayoutEnum::Default->value, LayoutEnum::Results->value])->delete();
+
     EnsureArticlePublishingDefaultsAction::run();
 
     $defaultLayout = blogTestLayout(Layout::query()->firstWhere('key', LayoutEnum::Default->value));

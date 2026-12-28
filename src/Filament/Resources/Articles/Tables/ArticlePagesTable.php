@@ -35,6 +35,7 @@ use Capell\Core\Enums\PublishVisibilityStateEnum;
 use Capell\Core\Facades\CapellDatabase;
 use Capell\Core\Models\Language;
 use Capell\Core\Support\Permissions\SiteAccess;
+use Capell\Core\Support\Publishing\PageReviewGuard;
 use Capell\Core\Support\TableName;
 use Capell\Tags\Models\Tag;
 use Carbon\CarbonInterface;
@@ -43,6 +44,7 @@ use Filament\Actions\BulkAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\ForceDeleteBulkAction;
+use Filament\Actions\RestoreAction;
 use Filament\Actions\RestoreBulkAction;
 use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Select;
@@ -99,6 +101,7 @@ class ArticlePagesTable implements TableConfigurator
             ->columnManagerColumns(3)
             ->recordClasses(self::recordClasses(...))
             ->recordActions([
+                RestoreAction::make(),
                 EditAction::make(),
                 ActionGroup::make([
                     DuplicateArticleHeaderAction::make(),
@@ -112,12 +115,15 @@ class ArticlePagesTable implements TableConfigurator
             ->toolbarActions([
                 self::updateTagsBulkAction(),
                 DeleteBulkAction::make()
+                    ->authorizeIndividualRecords('delete')
                     ->modalHeading(__('capell-blog::article.delete_bulk_modal.heading'))
                     ->modalDescription(__('capell-blog::article.delete_bulk_modal.description'))
                     ->before(self::beforeBulkDelete(...))
                     ->after(self::afterBulkDelete(...)),
-                RestoreBulkAction::make(),
+                RestoreBulkAction::make()
+                    ->authorizeIndividualRecords('restore'),
                 ForceDeleteBulkAction::make()
+                    ->authorizeIndividualRecords('forceDelete')
                     ->modalHeading(__('capell-blog::article.force_delete_bulk_modal.heading'))
                     ->modalDescription(__('capell-blog::article.force_delete_bulk_modal.description'))
                     ->after(self::afterRecordDeleted(...)),
@@ -866,7 +872,10 @@ class ArticlePagesTable implements TableConfigurator
         $tagIds = is_array($data['tag_ids'] ?? null) ? $data['tag_ids'] : [];
         $mode = ($data['mode'] ?? null) === UpdateArticleTagsAction::REMOVE ? UpdateArticleTagsAction::REMOVE : UpdateArticleTagsAction::ADD;
 
-        $articles = $records->filter(fn (Model $record): bool => $record instanceof Article && Gate::allows('update', $record));
+        // Tags put an article on public tag pages, so on one visitors see they need the publish right.
+        $articles = $records->filter(fn (Model $record): bool => $record instanceof Article
+            && Gate::allows('update', $record)
+            && ! PageReviewGuard::requiresReview(auth()->user(), $record));
         $count = UpdateArticleTagsAction::run($articles, $tagIds, $mode);
 
         Notification::make()

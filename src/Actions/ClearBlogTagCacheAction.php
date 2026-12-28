@@ -39,7 +39,8 @@ final class ClearBlogTagCacheAction
                 ->each(function (Language $language) use ($siteId, $tag): void {
                     $languageId = (int) $language->getKey();
 
-                    $this->incrementSiteTagsVersion($siteId, $languageId);
+                    // Once the change is committed: until then a visit would fill the new version with the old tags.
+                    DB::afterCommit(fn () => $this->incrementSiteTagsVersion($siteId, $languageId));
 
                     foreach ($this->slugsForLanguage($tag, $language->code) as $slug) {
                         CapellCore::removeCacheKey(CacheEnum::tagPage($siteId, $languageId, $slug));

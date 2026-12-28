@@ -188,8 +188,8 @@ describe('blog capell.json manifest', function (): void {
 
         expect($entry)
             ->toMatchArray([
-                'target' => 'ArticleResource.create',
-                'url' => '/blog/article/create',
+                'target' => 'ArticleResource.edit',
+                'url' => '/blog/article/{first-record}/edit',
                 'required' => true,
             ]);
     });

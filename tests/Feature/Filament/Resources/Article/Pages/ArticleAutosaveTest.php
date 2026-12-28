@@ -6,9 +6,10 @@ use Capell\Admin\Filament\Livewire\PageScratchDraftPanel;
 use Capell\Blog\Filament\Resources\Articles\Pages\EditArticle;
 use Capell\Blog\Models\Article;
 use Capell\Core\Actions\EditorScratchDrafts\SaveEditorScratchDraftAction;
-use Capell\Core\Models\EditorScratchDraft;
 use Capell\Core\Models\Page;
+use Capell\Core\Models\PageDraft;
 use Capell\Tests\Support\Concerns\CreatesAdminUser;
+use Capell\Tests\Support\TypedWords;
 use Illuminate\Contracts\Auth\Authenticatable;
 
 use function Pest\Livewire\livewire;
@@ -33,11 +34,9 @@ test('changing the article form keeps the unsaved changes as a recovery draft', 
     livewire(EditArticle::class, ['record' => $article->getRouteKey()])
         ->set('data.name', 'Unsaved headline');
 
-    $draft = EditorScratchDraft::query()->sole();
-
-    expect($draft->record_type)->toBe($article->getMorphClass())
-        ->and($draft->record_id)->toBe($article->getKey())
-        ->and($draft->payload['name'])->toBe('Unsaved headline')
+    expect(TypedWords::of($article)?->payload['name'] ?? null)->toBe('Unsaved headline')
+        // Nobody else gets them before Save draft.
+        ->and(PageDraft::of($article))->toBeNull()
         ->and($article->refresh()->name)->not->toBe('Unsaved headline');
 });
 
@@ -76,12 +75,12 @@ test('an article panel shows the article draft, never the draft of a page with t
     SaveEditorScratchDraftAction::run(record: $page, user: $user, locale: app()->getLocale(), context: 'page-editor:other', payload: ['name' => 'Page draft']);
 
     livewire(PageScratchDraftPanel::class, ['pageId' => $article->getKey(), 'recordClass' => Article::class])
-        ->assertDontSee('Restore changes');
+        ->assertDontSeeHtml('data-unsaved-changes');
 
     SaveEditorScratchDraftAction::run(record: $article, user: $user, locale: app()->getLocale(), context: 'page-editor:other', payload: ['name' => 'Article draft']);
 
     livewire(PageScratchDraftPanel::class, ['pageId' => $article->getKey(), 'recordClass' => Article::class])
-        ->assertSee('Restore changes');
+        ->assertSeeHtml('data-unsaved-changes');
 });
 
 test('saving the article discards its recovery draft, so the panel has nothing to offer', function (): void {
@@ -90,14 +89,14 @@ test('saving the article discards its recovery draft, so the panel has nothing t
     $editor = livewire(EditArticle::class, ['record' => $article->getRouteKey()])
         ->set('data.name', 'Saved headline');
 
-    expect(EditorScratchDraft::query()->count())->toBe(1);
+    expect(TypedWords::of($article))->not->toBeNull();
 
     $editor->call('save')
         ->assertHasNoFormErrors();
 
-    expect(EditorScratchDraft::query()->count())->toBe(0)
+    expect(TypedWords::of($article))->toBeNull()
         ->and($article->refresh()->name)->toBe('Saved headline');
 
     livewire(PageScratchDraftPanel::class, ['pageId' => $article->getKey(), 'recordClass' => Article::class])
-        ->assertDontSee('Restore changes');
+        ->assertDontSeeHtml('data-unsaved-changes');
 });

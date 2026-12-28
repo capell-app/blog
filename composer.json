@@ -19,14 +19,17 @@
     ],
     "require": {
         "php": "^8.4",
-        "capell-app/admin": "^1.0.92",
-        "capell-app/core": "^1.0.92",
+        "capell-app/admin": "^1.0.100",
+        "capell-app/core": "^1.0.100",
         "capell-app/discovery-foundation": "^1.0",
         "capell-app/frontend": "^1.0.79",
         "capell-app/html-cache": "^1.0",
-        "capell-app/layout-builder": "^1.0",
+        "capell-app/layout-builder": "^1.0.67",
         "capell-app/tags": "^1.0",
         "capell-app/theme-foundation": "^1.0"
+    },
+    "conflict": {
+        "capell-app/publishing-studio": "<1.0.69"
     },
     "suggest": {
         "capell-app/comments": "Adds comment threads to published articles.",

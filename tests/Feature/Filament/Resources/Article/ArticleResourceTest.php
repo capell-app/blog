@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Capell\Admin\Filament\Livewire\PublishStatusPanel;
 use Capell\Blog\Filament\Resources\Articles\ArticleResource;
 use Capell\Blog\Models\Article;
 use Capell\Blog\Support\Creator\BlogCreator;
@@ -67,4 +68,15 @@ test('admin can load edit article', function (): void {
 
     get(ArticleResource::getUrl('edit', ['record' => $page]))
         ->assertOk();
+});
+
+test('admin can open an article that is in the bin, to read and restore it', function (): void {
+    test()->actingAsAdmin();
+
+    $article = Article::factory()->create();
+    $article->delete();
+
+    get(ArticleResource::getUrl('edit', ['record' => $article]))
+        ->assertOk()
+        ->assertDontSeeLivewire(PublishStatusPanel::class);
 });

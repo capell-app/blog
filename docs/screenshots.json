@@ -28,14 +28,14 @@
             "package": "blog",
             "surface": "admin",
             "targetType": "admin-surface",
-            "target": "ArticleResource.create",
-            "url": "/blog/article/create",
+            "target": "ArticleResource.edit",
+            "url": "/blog/article/{first-record}/edit",
             "required": true,
-            "notes": "Requires seeded sites, article type, layouts, and tags so relationship fields are populated. The batch harness could not complete extension install until required dependency extensions were marked installed.",
+            "notes": "Opens one of the example articles, so that the form shows a written article with its publishing window, layout and tags.",
             "useCase": "An editor creates or updates an article with publishing windows, metadata, layout selection, media, and taxonomy.",
             "screenshotPath": "packages/blog/docs/screenshots/create-edit-article-form.png",
             "darkScreenshotPath": "packages/blog/docs/screenshots/create-edit-article-form-dark.png",
-            "waitFor": "text=Extra Content",
+            "waitFor": ".fi-page form",
             "user": "admin"
         },
         {
@@ -49,20 +49,22 @@
             "required": true,
             "notes": "Fixture command repairs publication windows and creates real published articles for the public Blog listing.",
             "useCase": "A visitor browses the public blog landing page and sees published article listings.",
+            "maxHeight": 1800,
             "screenshotPath": "packages/blog/docs/screenshots/blog-page-frontend-output.png",
             "waitFor": "a:has-text(\"Planning a content calendar\")"
         },
         {
             "id": "archive-page-frontend-output",
+            "fixtureKind": "installed-app-disposable-seed",
             "title": "Archive page frontend output.",
             "package": "blog",
             "surface": "frontend",
             "targetType": "frontend-url",
-            "target": "/blog/archives/2026-08",
-            "url": "/blog/archives/2026-08",
-            "waitFor": ".blog-archive-list, article",
+            "target": "/screenshot-fixtures/blog/archive/newest",
+            "url": "/screenshot-fixtures/blog/archive/newest",
+            "waitFor": ".capell-blog-results .asset-item",
             "required": true,
-            "notes": "The real August 2026 archive page listing the published articles from that month.",
+            "notes": "The real archive page of the month the newest example article was published in.",
             "useCase": "A visitor opens a monthly archive and sees articles filtered to that archive period.",
             "screenshotPath": "packages/blog/docs/screenshots/archive-page-frontend-output.png"
         },
@@ -78,6 +80,7 @@
             "required": true,
             "notes": "The real Editorial tag page listing the published articles tagged with it.",
             "useCase": "A visitor opens a tag page and sees published articles associated with that tag.",
+            "maxHeight": 1800,
             "screenshotPath": "packages/blog/docs/screenshots/tag-page-frontend-output.png"
         },
         {

@@ -144,7 +144,8 @@ test('Blog preserves prepared null and empty values and hydrates absent values',
     expect($context->getFrontendData())->toHaveKey('foundation.footer.contact_page', null)
         ->toHaveKey('foundation.page.ancestors', $ancestors);
     expect($queries->filter(fn (array $query): bool => in_array('contact', $query['bindings'], true)))->toHaveCount($mode === 'absent' ? 1 : 0);
-    expect($queries->filter(fn (array $query): bool => str_contains($query['query'], 'between') && str_contains($query['query'], '_lft')))->toHaveCount($mode === 'absent' ? 1 : 0);
+    // Core reads the pages above through their parents; an older Core compares tree numbers.
+    expect($queries->filter(fn (array $query): bool => str_contains($query['query'], 'with recursive family') || (str_contains($query['query'], 'between') && str_contains($query['query'], '_lft'))))->toHaveCount($mode === 'absent' ? 1 : 0);
 })->with(['null', 'empty', 'absent'])->group('blog-prepared-handoff');
 
 /**

@@ -232,3 +232,15 @@ it('normalises the configured page size when paginating tags', function (mixed $
     'invalid string' => ['invalid', 10],
     'invalid array' => [[], 10],
 ]);
+
+it('names no tag that only a draft uses', function (): void {
+    $site = Site::factory()->withTranslations()->create();
+    $language = $site->language;
+    Article::factory()->site($site)->withTranslations()->create(['visible_from' => now()->subDay()])->syncTagsWithType(['Ovens'], TagTypeEnum::Page->value);
+    Article::factory()->site($site)->withTranslations()->create(['visible_from' => now()->addYears(100)])->syncTagsWithType(['Ovens', 'Next year'], TagTypeEnum::Page->value);
+
+    $tags = TagLoader::getTags($site, $language, 10, true);
+
+    expect($tags)->toHaveCount(1)
+        ->and($tags->first()?->getAttribute('taggables_count'))->toEqual(1);
+});

@@ -6,6 +6,7 @@ namespace Capell\Blog\Actions;
 
 use Capell\Blog\Enums\BlogTypeGroupEnum;
 use Capell\Blog\Models\Article;
+use Capell\Blog\Support\Creator\BlogCreator;
 use Capell\Blog\Support\Loader\TagLoader;
 use Capell\Core\Enums\PageOrderEnum;
 use Capell\Core\Models\Language;
@@ -32,7 +33,7 @@ final class PrepareBlogFooterRenderDataAction
         $context->setFrontendData('blog.latest_articles', PageLoader::list(new PageListingRequestData(
             language: $language,
             site: $site,
-            limit: 4,
+            limit: BlogCreator::ARTICLES_LIST_LIMIT,
             ordering: PageOrderEnum::Latest,
             pageGroup: BlogTypeGroupEnum::Article,
             withImage: true,

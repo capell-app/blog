@@ -39,6 +39,7 @@ function actAsSiteEditor(Article $article, array $grants): Role
     foreach (['ViewAny:Article', 'View:Article', 'Update:Article', ...$grants] as $name) {
         $role->givePermissionTo(Permission::findOrCreate($name, 'web'));
     }
+
     $user->assignRoleForSite($article->site()->firstOrFail(), $role);
     resolve(PermissionRegistrar::class)->setPermissionsTeamId($article->site_id);
     test()->actingAs($user);
@@ -58,7 +59,6 @@ function articleWithWords(int $words): Article
 function setArticleBody(Article $article, mixed $content): void
 {
     $translation = $article->translation()->firstOrFail();
-    assert($translation instanceof Translation);
     $translation->content = $content;
     $translation->save();
 }
@@ -103,6 +103,21 @@ test('the editor sidebar shows the length of the article', function (): void {
 
     $empty = articleWithWords(0);
     livewire(EditArticle::class, ['record' => $empty->getRouteKey()])->assertSee('No text yet');
+});
+
+test('the length is right after one save, on the screen and in the stored article', function (): void {
+    $article = articleWithWords(500);
+    $editor = livewire(EditArticle::class, ['record' => $article->getRouteKey()]);
+    $key = array_key_first($editor->get('data.translations'));
+
+    // Another setting saved with the text used to write the old length back over the new one.
+    $editor->set("data.translations.{$key}.content", '<p>Just four words here</p>')
+        ->set('data.meta.canonical_note', 'x')
+        ->call('save')
+        ->assertHasNoFormErrors()
+        ->assertSee('4 words · 1 min read');
+
+    expect($article->refresh()->meta)->toMatchArray(['word_count' => 4, 'reading_minutes' => 1]);
 });
 
 test('a duplicate is a new draft: no publish or end date, a new name and slug', function (): void {

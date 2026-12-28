@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Capell\Blog\Data;
 
+use Capell\Core\Actions\PublicRead\ResolvePublicPageTextAction;
 use Capell\Core\Contracts\Pageable;
+use Capell\Core\Models\Translation;
 use Illuminate\Database\Eloquent\Model;
 use Spatie\LaravelData\Data;
 
@@ -43,7 +45,9 @@ final class ArticleNeighborLinkData extends Data
             return null;
         }
 
-        $summary = $translation->getAttribute('summary');
+        // The layout says whether the page's text is hidden, and so whether a summary may be made from it.
+        $page->loadMissing('layout');
+        $summary = $translation instanceof Translation ? ResolvePublicPageTextAction::run($page, $translation)->summary : null;
 
         return new self(
             url: $url,

@@ -108,6 +108,28 @@ test('blog page lists articles', function (): void {
         );
 });
 
+test('an article saved without a picture leaves no picture space on the blog page', function (): void {
+    $blogCreator = resolve(BlogCreator::class);
+    $site = SiteDomain::factory()->default()->create()->site;
+    $blogPage = $blogCreator->createBlogPage($site);
+
+    Article::factory()
+        ->site($site)
+        ->layout($blogCreator->createArticleLayout())
+        ->type($blogCreator->createArticlePageType())
+        ->withTranslations($site->languages)
+        ->create(['visible_from' => '2023-01-01', 'meta' => ['image_source' => ['type' => 'media']]]);
+
+    get(blogTestPageUrl($blogPage->pageUrl)->full_url)
+        ->assertOk()
+        ->assertElementExists(
+            '.results',
+            fn (AssertElement $elm): BaseAssert => $elm
+                ->contains('.capell-blog-article-card', count: 1)
+                ->doesntContain('.asset-image'),
+        );
+});
+
 test('articles sitemap nests published articles below the blog page', function (): void {
     $blogCreator = resolve(BlogCreator::class);
 

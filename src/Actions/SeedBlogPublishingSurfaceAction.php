@@ -28,6 +28,7 @@ class SeedBlogPublishingSurfaceAction
                     languages: $site->getAllLanguages(),
                 ),
             );
-        });
+            // One at a time: each site reads its own domains, which a batch may not load on demand.
+        }, 1);
     }
 }

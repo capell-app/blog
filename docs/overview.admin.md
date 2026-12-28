@@ -8,7 +8,11 @@ Install Layout Builder before Blog. Blog also requires Content Sections, Tags, F
 
 Run `capell:blog-setup` to create those publishing defaults and ensure a `/blog` page, archive pages, and tag pages for every existing site and site language. If Navigation is installed and its tables exist, setup also adds the Blog page to Main and Footer navigations. The command's `--user`, `--sites`, `--languages`, and `--url` options are accepted only for installer compatibility and are ignored; setup always reconciles all current sites and languages. Review navigation and generated page translations after running it, especially on a multi-site installation.
 
-Run setup again after adding a site or language when its Blog publishing surface is missing. The operation is designed to reuse existing records, but it can add the missing pages, widgets, translations, URLs, and navigation items.
+Run setup again after adding a site or language when its Blog publishing surface is missing. It adds the missing pages, widgets, translations, URLs, and navigation items.
+
+Setup may run again after an update or when the package is installed again. It renews the layouts and sections it made only while nobody has changed them. A layout, section or page you changed stays as you left it, and the command names each layout and section it left alone. Layouts and sections from before this was recorded count as changed. To have one renewed, delete it and run setup again.
+
+The demo commands `capell:blog-demo` and `capell:hero-demo` work the same way. They keep the hero settings, slides and words you changed or added on every site, and say what they kept.
 
 ## Create and publish articles
 
@@ -16,11 +20,12 @@ Open **Articles** in the admin. Article permissions and assigned-site access con
 
 The public article URL is generated beneath that site's Blog page for each translation. An article needs a matching translation and an enabled Page URL for the requested site/language before it can appear in listings or feeds. Use the article list's site and language filters to find incomplete coverage.
 
-The publish panel has three practical behaviours:
+An article has the same buttons as a page: one main button, and an arrow beside it with the rest.
 
-- **Publish now** makes the article visible immediately;
-- a future Visible from time makes it Scheduled; and
-- Unpublish/Visible until hides it once that time has passed.
+- **Publish** makes the article visible immediately. On a live article the button is **Save**, and visitors see the changes at once;
+- **Save as draft** keeps the changes to a live article beside it until somebody publishes them;
+- **Schedule** sets when it goes live and when it comes down; and
+- **Unpublish** takes it down.
 
 Public queries use the stored publication dates and the application clock. A scheduled article stays out of the blog index, archive and tag results, and feed until its start time. An expired article stops matching public queries and remains available in the editor. Publishing Studio can add workspace review and editorial-calendar integration.
 
