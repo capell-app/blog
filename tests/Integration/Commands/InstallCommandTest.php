@@ -23,12 +23,6 @@ it('runs blog install command successfully without publishing files', function (
         ->doesntExpectOutput('Building assets')
         ->assertExitCode(Command::SUCCESS);
 
-    // Assert no migration files were actually published
-    expect($fakeFileManager->calls)
-        ->not()->toContain(fn (array $call): bool => $call[0] === 'copy')
-        ->toBeArray();
-
-    // Assert no migration files were copied or directories created by the publish command internals
     expect(collect($fakeFileManager->calls)->contains(
         fn (array $call): bool => in_array($call[0], ['copy', 'makeDir'], true),
     ))->toBeFalse();

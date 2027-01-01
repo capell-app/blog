@@ -30,11 +30,6 @@ return new class extends Migration
             return;
         }
 
-        // Permission names come from the Filament Shield configuration; without Shield there are no admin roles.
-        if (! app()->bound('filament-shield')) {
-            return;
-        }
-
         if (! Schema::hasTable(config()->string('permission.table_names.permissions', 'permissions'))
             || ! Schema::hasTable(config()->string('permission.table_names.role_has_permissions', 'role_has_permissions'))) {
             return;

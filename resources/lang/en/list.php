@@ -3,31 +3,13 @@
 declare(strict_types=1);
 
 return [
-    'tiles' => [
-        'drafts' => 'Drafts',
-        'drafts_description' => 'Not visible to readers yet',
-        'scheduled' => 'Scheduled',
-        'next_scheduled' => 'Next goes live :date',
-        'nothing_scheduled' => 'Nothing queued to go live',
-        'published' => 'Published',
-        'published_description' => 'Live on the site now',
-        'needs_attention' => 'Needs attention',
-        'needs_attention_description' => 'Missing a featured image, excerpt or SEO description',
-    ],
+    'needs_attention_description' => 'Missing a featured image, excerpt or SEO description',
     'rhythm' => [
         'heading' => 'Posting rhythm',
         'last_published' => '{0} Last published today|{1} Last published yesterday|[2,*] Last published :days days ago',
         'never_published' => 'Nothing published yet',
         'aria' => ':total articles published in the last 12 months',
         'bar' => ':month: :count published',
-    ],
-    'seo' => [
-        'heading' => 'Article SEO',
-        'description' => 'How articles appear in search results. Counts articles only.',
-        'total' => 'Articles',
-        'missing_description' => 'Missing description',
-        'missing_title' => 'Missing SEO title',
-        'duplicate_titles' => 'Duplicate titles',
     ],
     'columns' => [
         'featured_image' => 'Image',
@@ -42,7 +24,7 @@ return [
     'bulk_tags' => [
         'label' => 'Add or remove tags',
         'heading' => 'Change tags on the selected articles',
-        'description' => 'Adding keeps each article\'s other tags. Removing only takes away the tags you choose.',
+        'description' => "Adding keeps each article's other tags. Removing only takes away the tags you choose.",
         'submit' => 'Update tags',
         'mode' => 'Change',
         'add' => 'Add these tags',

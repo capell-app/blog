@@ -186,6 +186,14 @@ test('article page renders without lazy-loading public blade relations', functio
     $articleUrl = blogTestPageUrl($article->pageUrl)->full_url;
     $articleTitle = (string) blogTestTranslation($article->translation)->title;
 
+    // Laravel only reports a lazy load on a model that was read together with others.
+    Article::factory()
+        ->count(3)
+        ->site($site)
+        ->state(['created_by' => $user->id])
+        ->withTranslations()
+        ->create(['visible_from' => now()->subDays(2)]);
+
     $previous = EloquentModel::preventsLazyLoading();
     EloquentModel::preventLazyLoading();
 
@@ -294,3 +302,32 @@ test('article byline shows the chosen author rather than the record creator', fu
         );
     $response->assertDontSeeText('Creator Person');
 });
+
+test('an article prints a typed summary above its text, and never the text itself', function (?string $summary): void {
+    $site = Site::factory()->withTranslations()->create();
+    resolve(BlogCreator::class)->createTagPage($site);
+    $article = Article::factory()
+        ->site($site)
+        ->withTranslations($site->languages, [
+            'title' => 'Pruning roses',
+            'content' => '<p>Cut above an outward bud.</p>',
+            'meta' => $summary === null ? [] : ['summary' => $summary],
+        ])
+        ->create(['visible_from' => now()->subDay()]);
+
+    get(blogTestPageUrl($article->pageUrl)->full_url)
+        ->assertOk()
+        ->assertElementExists(
+            '.capell-blog-article-content',
+            fn (AssertElement $elm): BaseAssert => $elm->containsText('Cut above an outward bud.'),
+        )
+        ->assertElementExists(
+            '.capell-page-article header',
+            fn (AssertElement $elm): BaseAssert => $elm
+                ->containsText($summary ?? 'Pruning roses')
+                ->doesntContainText('Cut above an outward bud.'),
+        );
+})->with([
+    'without a summary' => [null],
+    'with a summary' => ['When and how to prune.'],
+]);

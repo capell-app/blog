@@ -217,7 +217,10 @@ class Article extends Model implements Blueprintable, DraftableContract, EventSo
 
         $url = $fullUrl ? $site->getSiteDomainUrl($language) : '/';
 
-        return $url . BlogLoader::getBlogPageUrl(site: $site, language: $language, fullUrl: $fullUrl);
+        $blogUrl = BlogLoader::getBlogPageUrl(site: $site, language: $language, fullUrl: $fullUrl);
+
+        // The path already starts with a slash, and two of them make a link to another host.
+        return $url . ($fullUrl ? $blogUrl : ltrim($blogUrl, '/'));
     }
 
     public function getPublishDate(): ?CarbonImmutable

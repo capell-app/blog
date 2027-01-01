@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Capell\Blog\Actions;
 
 use Capell\Blog\Models\Article;
+use Capell\Core\Contracts\Media\MediaContract;
 use Capell\Core\Models\Translation;
 use Illuminate\Support\Str;
 use Lorisleiva\Actions\Concerns\AsFake;
@@ -32,12 +33,12 @@ final class BuildArticleSocialPreviewAction
         $translation = $article->translation()->first();
         $title = $this->text($translation, 'title') ?: $this->text($translation, 'seo_title') ?: $this->fallbackTitle($article, $translation);
         $description = $this->text($translation, 'description') ?: $this->text($translation, 'summary');
-        $image = $article->image()->first();
+        $image = $article->image;
 
         return [
             'title' => Str::limit($title, self::TITLE_LIMIT, '…'),
             'description' => Str::limit($description, self::DESCRIPTION_LIMIT, '…'),
-            'image' => $image === null ? null : $image->getUrl(),
+            'image' => $image instanceof MediaContract ? $image->getUrl() : null,
             'host' => $this->host($article),
             'title_cut' => mb_strlen($title) > self::TITLE_LIMIT,
             'description_cut' => mb_strlen($description) > self::DESCRIPTION_LIMIT,

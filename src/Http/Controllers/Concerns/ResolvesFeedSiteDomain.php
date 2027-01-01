@@ -22,7 +22,9 @@ trait ResolvesFeedSiteDomain
                     ->orWhereNull('domain');
             })
             ->orderByRaw('CASE WHEN domain = ? THEN 0 ELSE 1 END', [$host])
-            ->default()
+            // A site has one default domain, and a second language or spelling of the name may have a host of its own.
+            ->orderByDesc('default')
+            ->orderBy('id')
             ->first();
     }
 

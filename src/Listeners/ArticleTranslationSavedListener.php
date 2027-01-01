@@ -6,9 +6,7 @@ namespace Capell\Blog\Listeners;
 
 use Capell\Blog\Actions\StoreArticleReadingTimeAction;
 use Capell\Blog\Models\Article;
-use Capell\Blog\Support\Loader\BlogLoader;
-use Capell\Core\Actions\UpdatePageUrlAction;
-use Capell\Core\Models\Language;
+use Capell\Core\Actions\SetupPageUrlsAction;
 use Capell\Core\Models\Site;
 use Capell\Core\Models\Translation;
 use Illuminate\Database\Eloquent\Relations\Relation;
@@ -25,23 +23,18 @@ final class ArticleTranslationSavedListener
 
         /** @var Article|null $article */
         $article = $translation->translatable()->first();
-        $language = $translation->language()->first();
 
-        if (! $article instanceof Article || ! $language instanceof Language) {
+        if (! $article instanceof Article) {
             return;
         }
 
         StoreArticleReadingTimeAction::run($article);
 
         $article->loadMissing('site');
-        $site = $article->site;
 
-        if (! $site instanceof Site) {
-            return;
+        // Core's own way for pages: it writes the address in each language and keeps the old one forwarding.
+        if ($article->site instanceof Site) {
+            SetupPageUrlsAction::run($article);
         }
-
-        $url = BlogLoader::getBlogPageUrl($site, $language, fullUrl: false);
-
-        UpdatePageUrlAction::run($site, $translation, $url);
     }
 }

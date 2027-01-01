@@ -282,6 +282,14 @@ test('tag page renders results without lazy-loading page translation data', func
         ->hasAttached($tag)
         ->create(['visible_from' => '2023-02-01']);
 
+    // Laravel only reports a lazy load on a model that was read together with others.
+    Article::factory()
+        ->count(2)
+        ->site($site)
+        ->withTranslations($site->languages)
+        ->hasAttached($tag)
+        ->create(['visible_from' => '2023-01-01']);
+
     $url = $tag->getUrl($tagPage, $language);
     $title = trans((string) blogTestTranslation($tagPage->translation)->title, ['tag_name' => $tag->translate('name', $language->code)]);
     $articleTitle = (string) blogTestTranslation($article->translation)->title;

@@ -2,9 +2,12 @@
 
 declare(strict_types=1);
 
+use Capell\Blog\Actions\ApplyArticleNeedsAttentionScopeAction;
+use Capell\Blog\Actions\BuildArticleReadinessAction;
 use Capell\Blog\Actions\BuildArticleSocialPreviewAction;
 use Capell\Blog\Filament\Resources\Articles\Pages\EditArticle;
 use Capell\Blog\Models\Article;
+use Capell\Core\Contracts\Media\MediaContract;
 use Capell\Core\Models\Translation;
 use Capell\Tests\Support\Concerns\CreatesAdminUser;
 
@@ -21,7 +24,6 @@ function articleWithMeta(array $meta): Article
 {
     $article = Article::factory()->withTranslations()->create();
     $translation = $article->translation()->firstOrFail();
-    assert($translation instanceof Translation);
     $translation->meta = [...(is_array($translation->meta) ? $translation->meta : []), ...$meta];
     $translation->save();
 
@@ -79,4 +81,29 @@ test('the card shows the featured image', function (): void {
 
     expect($card['image'])->toBeString()->toContain('cover');
     livewire(EditArticle::class, ['record' => $article->getRouteKey()])->assertSeeHtml('src="' . $card['image'] . '"');
+});
+
+test('a picture chosen from the library counts as the featured image', function (): void {
+    $article = articleWithMeta(['title' => 'With picture', 'summary' => 'The excerpt.', 'description' => 'What the article says.']);
+    $picture = Mockery::mock(MediaContract::class);
+    $picture->shouldReceive('getUrl')->andReturn('https://example.test/lighthouse.jpg');
+    $article->setRelation('image', $picture);
+
+    expect(BuildArticleSocialPreviewAction::run($article)['image'])->toBe('https://example.test/lighthouse.jpg')
+        ->and(BuildArticleReadinessAction::run($article)['featured_image'])->toBeTrue();
+});
+
+test('an article with a library picture is not listed as one that needs a picture', function (): void {
+    $ready = ['summary' => 'The excerpt.', 'description' => 'What the article says.'];
+    $chosen = articleWithMeta($ready);
+    $chosen->update(['meta' => [...(array) $chosen->meta, 'image_id' => 7]]);
+
+    $without = articleWithMeta($ready);
+
+    // Any model that is not Core's own media stands for the library of a package.
+    config()->set('capell.media.model', Translation::class);
+
+    expect(ApplyArticleNeedsAttentionScopeAction::run(Article::query())->pluck('id')->all())
+        ->toContain($without->id)
+        ->not->toContain($chosen->id);
 });

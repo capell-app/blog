@@ -165,7 +165,7 @@ class ArticlePageConfigurator extends DefaultPageConfigurator
                         $configurator,
                         components: [
                             TagsInput::make('tags'),
-                            MediaLibraryFileUpload::make('image'),
+                            MediaLibraryFileUpload::makeOnRecord('image'),
                         ],
                         pageGroup: $this->articleResourceName(),
                         modifyParentQueryUsing: static::modifyParentQueryUsing($configurator),
@@ -276,7 +276,7 @@ class ArticlePageConfigurator extends DefaultPageConfigurator
                 '<li class="flex items-center gap-1.5"><span aria-hidden="true" class="%s">%s</span><span>%s</span><span class="sr-only">%s</span></li>',
                 $done ? 'text-success-600 dark:text-success-400' : 'text-warning-600 dark:text-warning-400',
                 $done ? '&#10003;' : '&#9675;',
-                e((string) self::readinessLabel($key)),
+                e(self::readinessLabel($key)),
                 e((string) ($done ? __('capell-blog::list.editor.done') : __('capell-blog::list.editor.missing'))),
             ))
             ->implode('');

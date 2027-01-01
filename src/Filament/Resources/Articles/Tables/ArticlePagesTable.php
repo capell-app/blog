@@ -20,11 +20,14 @@ use Capell\Admin\Filament\Components\Tables\Filters\DateFilter;
 use Capell\Admin\Filament\Contracts\HasPageResource;
 use Capell\Admin\Filament\Contracts\TableConfigurator;
 use Capell\Admin\Filament\Contracts\ValidatesDelete;
+use Capell\Admin\Filament\ListKit\ListKit;
 use Capell\Admin\Support\Loader\SiteLoader;
+use Capell\Admin\Support\PageUrlPresenter;
 use Capell\Blog\Actions\ApplyArticleNeedsAttentionScopeAction;
 use Capell\Blog\Actions\UpdateArticleTagsAction;
 use Capell\Blog\Data\ArticleTranslationCoverageData;
 use Capell\Blog\Filament\Actions\DuplicateArticleHeaderAction;
+use Capell\Blog\Filament\Resources\Articles\ArticleResource;
 use Capell\Blog\Filament\Resources\Articles\Pages\ListArticles;
 use Capell\Blog\Models\Article;
 use Capell\Core\Actions\GetEditPageResourceUrlAction;
@@ -34,6 +37,7 @@ use Capell\Core\Data\Database\SqlFragment;
 use Capell\Core\Enums\PublishVisibilityStateEnum;
 use Capell\Core\Facades\CapellDatabase;
 use Capell\Core\Models\Language;
+use Capell\Core\Models\PageUrl;
 use Capell\Core\Support\Permissions\SiteAccess;
 use Capell\Core\Support\Publishing\PageReviewGuard;
 use Capell\Core\Support\TableName;
@@ -51,6 +55,7 @@ use Filament\Forms\Components\Select;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ListRecords;
 use Filament\Resources\Pages\Page as ResourcePage;
+use Filament\Support\Services\RelationshipJoiner;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Enums\FiltersLayout;
@@ -126,7 +131,7 @@ class ArticlePagesTable implements TableConfigurator
                     ->authorizeIndividualRecords('forceDelete')
                     ->modalHeading(__('capell-blog::article.force_delete_bulk_modal.heading'))
                     ->modalDescription(__('capell-blog::article.force_delete_bulk_modal.description'))
-                    ->after(self::afterRecordDeleted(...)),
+                    ->after(self::afterBulkForceDelete(...)),
             ])
             ->recordUrl(self::getRecordUrl(...));
     }
@@ -195,6 +200,18 @@ class ArticlePagesTable implements TableConfigurator
     protected static function afterBulkDelete(DeleteBulkAction $action, Collection $records): void
     {
         $records->each(self::afterRecordDeleted(...));
+    }
+
+    /**
+     * Tells of the articles that are gone. One that could not be deleted is still in the bin.
+     *
+     * @param  Collection<array-key, mixed>  $records
+     */
+    protected static function afterBulkForceDelete(Collection $records): void
+    {
+        $records->whereInstanceOf(Article::class)
+            ->reject(static fn (Article $article): bool => $article->exists)
+            ->each(self::afterRecordDeleted(...));
     }
 
     protected static function getRecordUrl(Pageable $record): ?string
@@ -330,9 +347,11 @@ class ArticlePagesTable implements TableConfigurator
             return null;
         }
 
-        $shortUrl = str($pageUrl->url)->limit(40);
+        $shortUrl = e(Str::limit($pageUrl->url, 40));
+        $address = $pageUrl instanceof PageUrl ? PageUrlPresenter::fullUrl($pageUrl) : null;
 
-        return new HtmlString("<a href='" . $pageUrl->full_url . "' target='_blank'>" . $shortUrl . '</a>');
+        // An article of a site without a domain has a path and nothing to open.
+        return new HtmlString($address === null ? $shortUrl : '<a href="' . e($address) . '" target="_blank">' . $shortUrl . '</a>');
     }
 
     /**
@@ -412,7 +431,7 @@ class ArticlePagesTable implements TableConfigurator
                 ->relationship(
                     name: 'site',
                     titleAttribute: 'name',
-                    modifyQueryUsing: self::applyOrderedQuery(...),
+                    modifyQueryUsing: static fn (Builder $query): Builder => self::applyOrderedQuery(SiteAccess::current()->scope($query, 'id')),
                 ),
 
             SelectFilter::make('layout_id')
@@ -462,6 +481,8 @@ class ArticlePagesTable implements TableConfigurator
                 ->label(__('capell-blog::list.filters.needs_attention'))
                 ->toggle()
                 ->query(self::applyNeedsAttentionFilterQuery(...)),
+
+            ...ListKit::addedFilters(ArticleResource::class),
 
             Filter::make('filter')
                 ->columnSpan(['default' => 1, 'md' => 3])
@@ -589,7 +610,8 @@ class ArticlePagesTable implements TableConfigurator
         /* @var class-string<Language> $model */
         $model = Language::class;
 
-        $activeTabSiteId = $livewire instanceof ListRecords ? $livewire->activeTab : null;
+        // The "all" and "none" tabs are not sites, so they do not narrow the languages.
+        $activeTabSiteId = $livewire instanceof ListRecords && is_numeric($livewire->activeTab) ? (int) $livewire->activeTab : null;
 
         $query = $model::query();
 
@@ -633,15 +655,21 @@ class ArticlePagesTable implements TableConfigurator
      */
     protected static function modifyTagsFilterQuery(Builder $query, HasTable $livewire): void
     {
-        $siteId = $livewire instanceof ListRecords ? $livewire->activeTab : null;
+        // Filament joins the tags to what they are on, then asks for each tag once. Tags hold JSON, which PostgreSQL
+        // cannot compare for that, and the choices need neither.
+        $query->getQuery()->distinct = false;
+        resolve(RelationshipJoiner::class)->removeJoinForRelationship($query, (new Article)->tags());
+
+        // The "all" and "none" tabs are not sites, so they do not narrow the tags.
+        $siteId = $livewire instanceof ListRecords && is_numeric($livewire->activeTab) ? (int) $livewire->activeTab : null;
 
         self::scopeTagsToActor($query);
 
-        if (in_array($siteId, [null, '', '0'], true)) {
+        if ($siteId === null) {
             $query->with('site')->orderBy('site_id');
         } else {
             $query->where(fn (Builder $builder): Builder => $builder->where('site_id', $siteId)->orWhereNull('site_id'));
-            $query->whereHas('pages', fn (BuilderContract $builder): BuilderContract => $builder->where('site_id', $siteId));
+            $query->whereHas('articles', fn (BuilderContract $builder): BuilderContract => $builder->where('site_id', $siteId));
         }
 
         $languageId = $livewire->getTableFilterState('filter')['language_id'] ?? null;

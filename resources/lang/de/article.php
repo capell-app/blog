@@ -9,11 +9,11 @@ return [
         'description' => 'Dadurch wird jeder ausgewählte Artikel aus den öffentlichen Blog-Listen und Feeds entfernt, und seine Adresse lässt sich für Besucher nicht mehr laden (404). Sie können die Artikel über den Filter „Gelöschte Datensätze“ wiederherstellen.',
     ],
     'duplicate' => [
-        'label' => 'Als neuen Entwurf duplizieren',
-        'heading' => 'Diesen Artikel duplizieren?',
-        'description' => 'Es wird eine Kopie als Entwurf mit eigenem Namen und eigener URL erstellt. Sie hat kein Veröffentlichungs- oder Enddatum.',
-        'submit' => 'Duplizieren',
-        'done' => 'Entwurf erstellt: :name',
+        'label' => 'Kopieren',
+        'heading' => 'Diesen Artikel kopieren?',
+        'description' => 'Die Kopie ist ein Entwurf mit eigenem Namen, Text und Link. Layout und gespeicherte Abschnitte bleiben gemeinsam.',
+        'submit' => 'Kopieren',
+        'done' => 'Kopie als Entwurf gespeichert: :name',
     ],
     'delete_modal' => [
         'heading' => 'Diesen Artikel löschen?',

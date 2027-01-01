@@ -10,6 +10,7 @@ use Capell\Core\Models\Page;
 use Capell\Core\Models\PageDraft;
 use Capell\Tests\Support\Concerns\CreatesAdminUser;
 use Capell\Tests\Support\TypedWords;
+use Filament\Facades\Filament;
 use Illuminate\Contracts\Auth\Authenticatable;
 
 use function Pest\Livewire\livewire;
@@ -40,17 +41,16 @@ test('changing the article form keeps the unsaved changes as a recovery draft', 
         ->and($article->refresh()->name)->not->toBe('Unsaved headline');
 });
 
-test('reopening the article offers the earlier unsaved changes', function (): void {
+test('reopening the article offers the earlier unsaved changes, once and above the form', function (): void {
+    // The admin panel puts the question above the form once it has started, as it has for a person.
+    Filament::bootCurrentPanel();
     $article = Article::factory()->withTranslations()->create();
-    SaveEditorScratchDraftAction::run(
-        record: $article,
-        user: currentEditor(),
-        locale: app()->getLocale(),
-        context: 'page-editor:earlier-tab',
-        payload: ['name' => 'Left behind'],
-    );
+    livewire(EditArticle::class, ['record' => $article->getRouteKey()])->set('data.name', 'Left behind')->call('autosave');
 
-    livewire(EditArticle::class, ['record' => $article->getRouteKey()])->assertSeeHtml('capell-admin-page-scratch-draft-panel');
+    $html = livewire(EditArticle::class, ['record' => $article->getRouteKey()])->html();
+
+    expect(substr_count($html, 'data-unsaved-changes'))->toBe(1)
+        ->and(strpos($html, 'data-unsaved-changes'))->toBeLessThan((int) strpos($html, 'id="form"'));
 });
 
 test('restoring puts the unsaved changes back into the article form', function (): void {

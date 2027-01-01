@@ -26,13 +26,13 @@ final class BuildArticleReadinessAction
         $translations = $article->translations()->get(['id', 'meta']);
 
         return [
-            'featured_image' => $article->image()->exists(),
-            'excerpt' => $translations->contains(fn (Translation $translation): bool => self::hasMeta($translation, 'summary')),
-            'seo_description' => $translations->contains(fn (Translation $translation): bool => self::hasMeta($translation, 'description')),
+            'featured_image' => $article->image !== null,
+            'excerpt' => $translations->contains(fn (Translation $translation): bool => $this->hasMeta($translation, 'summary')),
+            'seo_description' => $translations->contains(fn (Translation $translation): bool => $this->hasMeta($translation, 'description')),
         ];
     }
 
-    private static function hasMeta(Translation $translation, string $key): bool
+    private function hasMeta(Translation $translation, string $key): bool
     {
         $meta = $translation->meta;
         $value = is_array($meta) ? ($meta[$key] ?? null) : null;

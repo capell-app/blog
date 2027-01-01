@@ -17,6 +17,7 @@ use Capell\Blog\Enums\WidgetComponentEnum;
 use Capell\Blog\Http\Controllers\BlogFeedController;
 use Capell\Blog\Http\Controllers\BlogTagFeedController;
 use Capell\Blog\Listeners\ArticleTranslationSavedListener;
+use Capell\Blog\Listeners\MoveArticlesWithBlogPage;
 use Capell\Blog\Models\Article;
 use Capell\Blog\Policies\ArticlePolicy;
 use Capell\Blog\Support\BlogFrontendRuntimeManifestContributor;
@@ -30,6 +31,7 @@ use Capell\Core\Data\PageTypeData;
 use Capell\Core\Data\RenderableDefinitionData;
 use Capell\Core\Data\VendorAssetData;
 use Capell\Core\Enums\RenderableTypeEnum;
+use Capell\Core\Events\PageUrlsRewritten;
 use Capell\Core\EventSourcing\Aggregates\PageAggregate;
 use Capell\Core\EventSourcing\Rollback\RollbackValidatorRegistry;
 use Capell\Core\EventSourcing\Rollback\Validators\PageReferentialIntegrityRollbackValidator;
@@ -49,6 +51,7 @@ use Capell\Frontend\Contracts\FrontendRuntimeManifestContributor;
 use Capell\Frontend\Events\FrontendRenderPreparing;
 use Capell\HtmlCache\Support\Cache\HtmlCacheWatchedModels;
 use Capell\LayoutBuilder\Contracts\LayoutSidebarWidgetContributor;
+use Capell\LayoutBuilder\Enums\WidgetGeneralFieldEnum;
 use Capell\LayoutBuilder\Support\PublicPageText\PageTextWidgetRegistry;
 use Capell\LayoutBuilder\Support\Widgets\WidgetPickerCopyRegistry;
 use Capell\Tags\Models\Tag;
@@ -315,7 +318,13 @@ final class BlogServiceProvider extends AbstractPackageServiceProvider
 
         $this->callAfterResolving(WidgetPickerCopyRegistry::class, static function (WidgetPickerCopyRegistry $registry): void {
             foreach (WidgetComponentEnum::cases() as $widgetComponent) {
-                $registry->registerLines($widgetComponent->value, static fn (string $field): mixed => trans('capell-blog::widget_picker.' . Str::snake($widgetComponent->name) . '.' . $field), $widgetComponent->icon());
+                $registry->registerDrawn($widgetComponent->value, ...$widgetComponent === WidgetComponentEnum::Article ? [] : [WidgetGeneralFieldEnum::Words]);
+                $registry->registerLines($widgetComponent->value, static fn (string $field): mixed => trans('capell-blog::widget_picker.' . Str::snake($widgetComponent->name) . '.' . $field), $widgetComponent->icon(), null, $widgetComponent === WidgetComponentEnum::Article ? 'page' : 'automatic');
+            }
+
+            // Both are drawn by the list of newest pages, whose words speak of pages.
+            foreach (['latest-articles', 'popular-articles'] as $key) {
+                $registry->registerLines($key, static fn (string $field): mixed => trans('capell-blog::widget_picker.' . Str::snake(Str::studly($key)) . '.' . $field), 'heroicon-o-newspaper', null, 'automatic');
             }
         });
 
@@ -402,6 +411,7 @@ final class BlogServiceProvider extends AbstractPackageServiceProvider
     private function registerTranslationEvents(): self
     {
         Event::listen('eloquent.saved: ' . Translation::class, ArticleTranslationSavedListener::class);
+        Event::listen(PageUrlsRewritten::class, MoveArticlesWithBlogPage::class);
 
         return $this;
     }

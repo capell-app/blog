@@ -6,8 +6,9 @@ use Capell\Blog\Listeners\ArticleTranslationSavedListener;
 use Capell\Core\Models\Page;
 use Capell\Core\Models\Translation;
 use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Support\Facades\DB;
 
-it('ignores non article translations when the article morph map is unavailable', function (): void {
+it('leaves the text of an ordinary page alone, and reads nothing for it', function (): void {
     $originalMorphMap = Relation::morphMap();
 
     try {
@@ -15,10 +16,13 @@ it('ignores non article translations when the article morph map is unavailable',
 
         $translation = new Translation;
         $translation->translatable_type = 'page';
+        $translation->translatable_id = 1;
+        $translation->language_id = 1;
 
+        DB::enableQueryLog();
         (new ArticleTranslationSavedListener)($translation);
 
-        expect(true)->toBeTrue();
+        expect(DB::getQueryLog())->toBe([]);
     } finally {
         Relation::morphMap($originalMorphMap, merge: false);
     }

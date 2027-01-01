@@ -120,7 +120,8 @@ final class BuildBlogFeedXmlAction
 
     public function feedUrl(SiteDomain $domain, string $extension, ?Tag $tag = null): string
     {
-        $base = rtrim($domain->full_url, '/');
+        // The feed routes stand at the root of the host, whatever path the site itself starts at.
+        $base = rtrim($domain->root_url, '/');
 
         return $tag instanceof Tag
             ? $base . '/blog/tag/' . $this->tagSlug($domain, $tag) . '/feed.' . $extension
@@ -149,6 +150,7 @@ final class BuildBlogFeedXmlAction
         $title = $this->feedTitle($domain, $tag);
         $feedUrl = $this->feedUrl($domain, 'xml', $tag);
         $updatedAt = $this->updatedAt($articles);
+        $description = (string) trans('capell-blog::generic.feed_description', ['feed_title' => $title], $domain->language?->code);
 
         $hidden = $this->hiddenTexts($articles);
         $items = $articles
@@ -161,7 +163,7 @@ final class BuildBlogFeedXmlAction
   <channel>
     <title>{$this->escape($title)}</title>
     <link>{$this->escape($this->channelUrl($domain, $tag))}</link>
-    <description>{$this->escape($title . ' latest articles')}</description>
+    <description>{$this->escape($description)}</description>
     <lastBuildDate>{$this->escape($updatedAt->toRfc2822String())}</lastBuildDate>
     <atom:link xmlns:atom="http://www.w3.org/2005/Atom" href="{$this->escape($feedUrl)}" rel="self" type="application/rss+xml" />
 {$items}

@@ -132,7 +132,7 @@ test('tags sitemap skips a blog ancestor whose url became a stand-alone redirect
     // A site seeder turned the Blog page's own URL row into a stand-alone redirect, leaving the page with no URL.
     $blogPage->pageUrl?->update(['pageable_type' => null, 'pageable_id' => null, 'type' => 'redirect', 'target_url' => '/newsletter']);
 
-    $nodes = (new TagsSitemap($site, $siteDomain, $language))->fetch();
+    $nodes = new TagsSitemap($site, $siteDomain, $language)->fetch();
 
     $top = $nodes->first();
 
@@ -142,4 +142,26 @@ test('tags sitemap skips a blog ancestor whose url became a stand-alone redirect
     throw_unless($top instanceof SitemapPageData, RuntimeException::class, 'Expected a sitemap node.');
 
     expect($top->pageId)->toBe($tagsPage->id);
+});
+
+test('a tags page on a copy of its layout lists every tag', function (): void {
+    $blogCreator = resolve(BlogCreator::class);
+    $language = Language::factory()->create();
+    $site = Site::factory()->recycle($language)->withTranslations()->create();
+    $names = array_map(static fn (int $number): string => 'Copied layout topic ' . $number, range(1, 7));
+    $tags = collect($names)->map(static fn (string $name): Tag => Tag::factory()->type(TagTypeEnum::Page)->create([
+        'name' => [$language->code => $name],
+        'slug' => [$language->code => Str::slug($name)],
+    ]));
+    Article::factory()->recycle($site)->type($blogCreator->createArticlePageType())->withTranslations()->hasAttached($tags)->create();
+    $tagsPage = $blogCreator->createTagsPage($site, $blogCreator->createBlogPage($site), createWidgets: true);
+    $blogCreator->createTagPage($site, $tagsPage);
+    $copy = $tagsPage->layout()->sole()->replicate()->fill(['key' => 'our-tags', 'name' => 'Our tags']);
+    $copy->save();
+
+    $tagsPage->update(['layout_id' => $copy->getKey()]);
+
+    $main = Str::before(get(blogTestPageUrl($tagsPage->pageUrl)->full_url)->assertOk()->getContent() ?: '', '<footer');
+
+    expect($main)->toContain(...$names);
 });

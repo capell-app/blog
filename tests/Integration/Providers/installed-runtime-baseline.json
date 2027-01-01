@@ -5,10 +5,10 @@
         "default": {
             "source": {
                 "ref": "HEAD",
-                "commit": "0d9ac79026881affdc72fc302a36eeede50ade70",
+                "commit": "13a962f7a6c0e0be266f4b603c93f171c05a8bf1",
                 "providers": {
                     "Providers/AdminServiceProvider.php": "9fc4fc2f8169273a5cf100aca10716c9a3b8ca24c98fe2ba1361e6651ecde72b",
-                    "Providers/BlogServiceProvider.php": "aa8e1a0126edeaba27a0ae56b5df7d9d648f21179d1538be7eb157a15970c65d",
+                    "Providers/BlogServiceProvider.php": "97eeb8d7b26dc53c221c59d2e0918e624cf585fa2dd5712705b258ac414e450b",
                     "Providers/ConsoleServiceProvider.php": "ee006678505b69ba986c4d857b5505afddf00a3bb7b7e7c67838032193658bf1",
                     "Providers/FrontendServiceProvider.php": "5257e8896e474486fcd6ea8d9d520e433e97fb12dded2136052b733e774b643c",
                     "Providers/MigrationMetadataServiceProvider.php": "80614d1c282cf90d25e3d281f61bcf370929a3796b6359992758481d022dee04"
@@ -250,6 +250,9 @@
                             []
                         ]
                     ],
+                    "Capell\\Core\\Events\\PageUrlsRewritten": [
+                        "Capell\\Blog\\Listeners\\MoveArticlesWithBlogPage"
+                    ],
                     "Capell\\Frontend\\Events\\FrontendContextResolved": [
                         [
                             "<package>/src/Providers/FrontendServiceProvider.php",
@@ -295,8 +298,8 @@
                     ],
                     "eloquent.created: Capell\\Blog\\Models\\Article": [
                         [
-                            "<vendor>/spatie/laravel-tags/src/HasTags.php",
-                            "Capell\\Blog\\Models\\Article(Illuminate\\Database\\Eloquent\\Model $taggableModel):",
+                            "<package:tags>/src/Models/Concerns/HasTags.php",
+                            "static Capell\\Blog\\Models\\Article(self $record):void",
                             []
                         ],
                         [
@@ -334,8 +337,8 @@
                             []
                         ],
                         [
-                            "<vendor>/spatie/laravel-tags/src/HasTags.php",
-                            "Capell\\Blog\\Models\\Article(Illuminate\\Database\\Eloquent\\Model $deletedModel):",
+                            "<package:tags>/src/Models/Concerns/HasTags.php",
+                            "static Capell\\Blog\\Models\\Article(self $record):void",
                             []
                         ],
                         [
@@ -442,6 +445,19 @@
                     ]
                 },
                 "listeners-positions": {
+                    "Capell\\Core\\Events\\PageUrlsRewritten": [
+                        {
+                            "after": [
+                                "Capell\\Core\\Listeners\\CreateRedirectsForChangedPageUrls",
+                                "handleUrlRewrite"
+                            ],
+                            "before": [
+                                "Capell\\Admin\\Listeners\\RememberPageUrlRewriteForPrompt",
+                                "handle"
+                            ],
+                            "entry": "Capell\\Blog\\Listeners\\MoveArticlesWithBlogPage"
+                        }
+                    ],
                     "Capell\\Frontend\\Events\\FrontendContextResolved": [
                         {
                             "after": [
@@ -1559,6 +1575,7 @@
                                         }
                                     }
                                 ],
+                                "source": "automatic",
                                 "words": [
                                     "<package:layout-builder>/src/Support/Widgets/WidgetPickerCopyRegistry.php",
                                     "static Capell\\LayoutBuilder\\Support\\Widgets\\WidgetPickerCopyRegistry():string",
@@ -1590,6 +1607,7 @@
                                         }
                                     }
                                 ],
+                                "source": "page",
                                 "words": [
                                     "<package:layout-builder>/src/Support/Widgets/WidgetPickerCopyRegistry.php",
                                     "static Capell\\LayoutBuilder\\Support\\Widgets\\WidgetPickerCopyRegistry():string",
@@ -1621,6 +1639,7 @@
                                         }
                                     }
                                 ],
+                                "source": "automatic",
                                 "words": [
                                     "<package:layout-builder>/src/Support/Widgets/WidgetPickerCopyRegistry.php",
                                     "static Capell\\LayoutBuilder\\Support\\Widgets\\WidgetPickerCopyRegistry():string",
@@ -1652,6 +1671,71 @@
                                         }
                                     }
                                 ],
+                                "source": "automatic",
+                                "words": [
+                                    "<package:layout-builder>/src/Support/Widgets/WidgetPickerCopyRegistry.php",
+                                    "static Capell\\LayoutBuilder\\Support\\Widgets\\WidgetPickerCopyRegistry():string",
+                                    {
+                                        "line": {
+                                            "object": "Closure"
+                                        }
+                                    }
+                                ]
+                            },
+                            "latest-articles": {
+                                "description": [
+                                    "<package:layout-builder>/src/Support/Widgets/WidgetPickerCopyRegistry.php",
+                                    "static Capell\\LayoutBuilder\\Support\\Widgets\\WidgetPickerCopyRegistry():string",
+                                    {
+                                        "line": {
+                                            "object": "Closure"
+                                        }
+                                    }
+                                ],
+                                "generated": null,
+                                "icon": "heroicon-o-newspaper",
+                                "name": [
+                                    "<package:layout-builder>/src/Support/Widgets/WidgetPickerCopyRegistry.php",
+                                    "static Capell\\LayoutBuilder\\Support\\Widgets\\WidgetPickerCopyRegistry():string",
+                                    {
+                                        "line": {
+                                            "object": "Closure"
+                                        }
+                                    }
+                                ],
+                                "source": "automatic",
+                                "words": [
+                                    "<package:layout-builder>/src/Support/Widgets/WidgetPickerCopyRegistry.php",
+                                    "static Capell\\LayoutBuilder\\Support\\Widgets\\WidgetPickerCopyRegistry():string",
+                                    {
+                                        "line": {
+                                            "object": "Closure"
+                                        }
+                                    }
+                                ]
+                            },
+                            "popular-articles": {
+                                "description": [
+                                    "<package:layout-builder>/src/Support/Widgets/WidgetPickerCopyRegistry.php",
+                                    "static Capell\\LayoutBuilder\\Support\\Widgets\\WidgetPickerCopyRegistry():string",
+                                    {
+                                        "line": {
+                                            "object": "Closure"
+                                        }
+                                    }
+                                ],
+                                "generated": null,
+                                "icon": "heroicon-o-newspaper",
+                                "name": [
+                                    "<package:layout-builder>/src/Support/Widgets/WidgetPickerCopyRegistry.php",
+                                    "static Capell\\LayoutBuilder\\Support\\Widgets\\WidgetPickerCopyRegistry():string",
+                                    {
+                                        "line": {
+                                            "object": "Closure"
+                                        }
+                                    }
+                                ],
+                                "source": "automatic",
                                 "words": [
                                     "<package:layout-builder>/src/Support/Widgets/WidgetPickerCopyRegistry.php",
                                     "static Capell\\LayoutBuilder\\Support\\Widgets\\WidgetPickerCopyRegistry():string",
@@ -1662,6 +1746,12 @@
                                     }
                                 ]
                             }
+                        },
+                        "drawn": {
+                            "capell-blog::widget.page.archives": ["words"],
+                            "capell-blog::widget.page.article": [],
+                            "capell-blog::widget.page.related": ["words"],
+                            "capell-blog::widget.tag.tags": ["words"]
                         }
                     }
                 },

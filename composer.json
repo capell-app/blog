@@ -12,19 +12,19 @@
     "license": "MIT",
     "authors": [
         {
-            "name": "Howdu",
-            "email": "capell.app26@gmail.com",
+            "name": "Capell",
+            "email": "appcapello@gmail.com",
             "role": "Developer"
         }
     ],
     "require": {
         "php": "^8.4",
-        "capell-app/admin": "^1.0.100",
-        "capell-app/core": "^1.0.100",
+        "capell-app/admin": "^1.0.101",
+        "capell-app/core": "^1.0.101",
         "capell-app/discovery-foundation": "^1.0",
         "capell-app/frontend": "^1.0.79",
         "capell-app/html-cache": "^1.0",
-        "capell-app/layout-builder": "^1.0.67",
+        "capell-app/layout-builder": "^1.0.68",
         "capell-app/tags": "^1.0",
         "capell-app/theme-foundation": "^1.0"
     },
@@ -33,7 +33,6 @@
     },
     "suggest": {
         "capell-app/comments": "Adds comment threads to published articles.",
-        "capell-app/insights": "Adds article traffic reporting and insights widgets.",
         "capell-app/navigation": "Adds Blog pages to configured site navigation menus.",
         "capell-app/publishing-studio": "Adds articles to editorial workspaces and calendars.",
         "capell-app/search": "Makes published and unpublished articles searchable straight away.",

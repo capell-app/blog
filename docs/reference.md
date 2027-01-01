@@ -31,6 +31,7 @@ Blog is an **Available** Capell package in the **Capell Publishing** product gro
 - `packages/blog/database/migrations/2026_08_28_000003_change_article_visibility_to_datetime.php`
 - `packages/blog/database/migrations/2026_12_09_000001_add_author_id_to_articles_table.php`
 - `packages/blog/database/migrations/2026_12_23_000001_let_roles_that_publish_only_articles_keep_publishing.php`
+- `packages/blog/database/migrations/2026_12_30_000010_index_the_columns_blog_looks_up.php`
 
 ### Models
 
@@ -52,12 +53,6 @@ Blog is an **Available** Capell package in the **Capell Publishing** product gro
 - `ArticleForm`
 - `ArticlePagesTable`
 - `ArticlePostingRhythmWidget`
-- `ArticleSeoOverviewWidget`
-- `ArticleStatusTilesWidget`
-- `ArticleHealthFilamentWidget`
-- `ListArticlesFilamentWidget`
-- `TopPagesFilamentWidget`
-- `TrafficChartFilamentWidget`
 
 ### Livewire components
 
@@ -73,6 +68,7 @@ Blog is an **Available** Capell package in the **Capell Publishing** product gro
 ### Listeners
 
 - `ArticleTranslationSavedListener`
+- `MoveArticlesWithBlogPage`
 
 ### Actions
 
@@ -85,7 +81,6 @@ Blog is an **Available** Capell package in the **Capell Publishing** product gro
 - `BuildArticleMetaDataAction`
 - `BuildArticlePostingRhythmAction`
 - `BuildArticleReadinessAction`
-- `BuildArticleSeoOverviewAction`
 - `BuildArticleSocialPreviewAction`
 - `BuildBlogFeedXmlAction`
 - `BuildBlogResultsViewDataAction`
@@ -126,7 +121,6 @@ Blog is an **Available** Capell package in the **Capell Publishing** product gro
 
 - `ArchiveLinkData`
 - `ArchiveMonthData`
-- `ArticleSeoOverviewData`
 - `PostingRhythmData`
 - `ArticleMetaData`
 - `ArticleNeighborLinkData`
@@ -141,13 +135,6 @@ Blog is an **Available** Capell package in the **Capell Publishing** product gro
 - `BlogResultsViewData`
 - `BlogTagLinkData`
 - `BlogWidgetContentData`
-- `ArticleHealthData`
-- `LanguageCoverageData`
-- `TagCountData`
-- `TopPageData`
-- `TopPagesData`
-- `TrafficChartData`
-- `TrafficPointData`
 - `TagListingData`
 
 ### Command signatures
@@ -208,11 +195,7 @@ Blog is an **Available** Capell package in the **Capell Publishing** product gro
 - `packages/blog/resources/views/components/widget/page/article.blade.php`
 - `packages/blog/resources/views/components/widget/tag/tags.blade.php`
 - `packages/blog/resources/views/filament/resources/articles/posting-rhythm.blade.php`
-- `packages/blog/resources/views/filament/resources/articles/seo-overview.blade.php`
 - `packages/blog/resources/views/filament/resources/articles/social-preview.blade.php`
-- `packages/blog/resources/views/filament/widgets/article-health.blade.php`
-- `packages/blog/resources/views/filament/widgets/top-pages.blade.php`
-- `packages/blog/resources/views/filament/widgets/traffic-chart.blade.php`
 - `packages/blog/resources/views/livewire/page/results-slot.blade.php`
 - `packages/blog/resources/views/livewire/page/results.blade.php`
 
@@ -226,7 +209,7 @@ Blog is an **Available** Capell package in the **Capell Publishing** product gro
 - Required tables: `articles`.
 - Models: `Article`.
 - Core record references in migrations: `sites via site_id`, `layouts via layout_id`.
-- Migration files: `2026_05_10_190842_01_create_articles_table.php`, `2026_08_28_000003_change_article_visibility_to_datetime.php`, `2026_12_09_000001_add_author_id_to_articles_table.php`, `2026_12_23_000001_let_roles_that_publish_only_articles_keep_publishing.php`.
+- Migration files: `2026_05_10_190842_01_create_articles_table.php`, `2026_08_28_000003_change_article_visibility_to_datetime.php`, `2026_12_09_000001_add_author_id_to_articles_table.php`, `2026_12_23_000001_let_roles_that_publish_only_articles_keep_publishing.php`, `2026_12_30_000010_index_the_columns_blog_looks_up.php`.
 - Migration impact: run host migrations through the package install flow before opening package surfaces.
 - Deletion/retention behaviour: migrations declare cascade-on-delete relationships; no timed pruning or retention schedule is declared in `capell.json`.
 

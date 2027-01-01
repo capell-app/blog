@@ -20,7 +20,6 @@ use Capell\FoundationTheme\Providers\FoundationThemeServiceProvider;
 use Capell\Frontend\Contracts\SettingsMigrationProviderInterface;
 use Capell\Frontend\Providers\FrontendServiceProvider;
 use Capell\HtmlCache\Providers\HtmlCacheServiceProvider;
-use Capell\Insights\Providers\InsightsServiceProvider;
 use Capell\LayoutBuilder\LayoutBuilderServiceProvider;
 use Capell\Navigation\Providers\NavigationServiceProvider;
 use Capell\Tags\Models\Tag;
@@ -70,7 +69,6 @@ class BlogTestCase extends AbstractTestCase
         return [
             ...parent::getPackageProviders($app),
             AdminServiceProvider::class,
-            InsightsServiceProvider::class,
             ...ManifestProviders::for('layout-builder'),
             FrontendServiceProvider::class,
             DiscoveryFoundationServiceProvider::class,
@@ -97,11 +95,6 @@ class BlogTestCase extends AbstractTestCase
         parent::getEnvironmentSetUp($app);
 
         CapellCore::forcePackageInstalled(AdminServiceProvider::$packageName);
-        CapellCore::registerPackage(
-            InsightsServiceProvider::$packageName,
-            path: realpath(__DIR__ . '/../../insights') ?: null,
-        );
-        CapellCore::forcePackageInstalled(InsightsServiceProvider::$packageName);
         CapellCore::forcePackageInstalled(DiscoveryFoundationServiceProvider::$packageName);
         CapellCore::forcePackageInstalled(HtmlCacheServiceProvider::$packageName);
         CapellCore::forcePackageInstalled(BlockLibraryServiceProvider::$packageName);

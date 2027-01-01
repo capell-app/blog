@@ -21,7 +21,7 @@ final class DemoArticles
                 'summary' => 'A laptop, a charger and headphones will do. Here is what is already on the desk, and what happens when you arrive.',
                 'tags' => ['Desks', 'Your first visit'],
                 'days_ago' => 6,
-                'image' => 3,
+                'image' => 6,
                 'content' => <<<'HTML'
 <p>Bring your laptop, its charger and a pair of headphones. Most people need nothing else.</p>
 <h2>What we have here</h2>
@@ -37,7 +37,7 @@ HTML,
                 'summary' => 'We have three small rooms and two large ones. Count the people, then think about what they will be doing.',
                 'tags' => ['Meeting rooms'],
                 'days_ago' => 20,
-                'image' => 4,
+                'image' => 7,
                 'content' => <<<'HTML'
 <p>We have five meeting rooms. Three are small and two are large, and all of them have a table, a screen and a whiteboard.</p>
 <h2>Two to four people</h2>

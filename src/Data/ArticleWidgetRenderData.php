@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Capell\Blog\Data;
 
+use Capell\Core\Support\Content\PageHeading;
 use Illuminate\Database\Eloquent\Model;
 use Spatie\LaravelData\Data;
 
@@ -22,6 +23,8 @@ final class ArticleWidgetRenderData extends Data
         public readonly ?string $homeUrl = null,
         public readonly ?ArticleNeighborLinkData $previous = null,
         public readonly ?ArticleNeighborLinkData $next = null,
+        /** The title with the formatting it may have, for the h1. */
+        public readonly ?PageHeading $heading = null,
     ) {}
 
     public static function blank(): self

@@ -129,7 +129,6 @@ describe('blog capell.json manifest', function (): void {
 
         expect($manifest['dependencies']['supports'])
             ->toContain('capell-app/comments')
-            ->toContain('capell-app/insights')
             ->toContain('capell-app/publishing-studio')
             ->toContain('capell-app/site-discovery');
     });

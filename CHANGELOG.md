@@ -1,16 +1,44 @@
 # Changelog
 
+## Unreleased
+
+- The form of a widget no longer offers words, buttons or a picture that its page does not show. What was already filled in stays.
+- The button that copies an article says **Copy**, as it does for a page. A copy is numbered in its name and its address: **Fresh fish (2)**, `fresh-fish-2`. It is a draft and goes on sharing the layout of the article.
+- When you change the address of a live article, its old address now leads to it, in every language, and you see the same message as for a page. Before, the old address answered "Page not found". Drafts that were never live keep no old address.
+- When the blog page gets a new address, its articles move with it and their old addresses lead to the new ones.
+- An address that still forwards to another article cannot be taken by a new one.
+
 All notable changes to `capell-app/blog` will be documented in this file.
 
 ## Unreleased
 
+- The list of articles offers its languages and tags in the filters again, on the tab for all sites too.
+- An article without a summary prints its text once. Its opening stood above the text a second time.
+- The archives page lists every month of a blog, not the newest twelve. A static export writes the page of every month.
+- A language or a second spelling of the name with a web address of its own has a feed there. Where a site starts at a path, its pages name the feed at the address that answers.
+- A feed describes itself in the language of its articles.
+- Four dashboard widgets that no dashboard showed are gone, with the right **Articles widget** in the list of roles. Blog no longer names Insights as an optional extra, because only these widgets used it. An application that put one of them on a dashboard of its own takes it out there before the update.
+- The list of articles opens with its address column when a site has no domain yet. It shows the path without a link. Before, it ended in a server error.
+- A tags page whose layout is a copy lists every tag. It stopped at five when the footer of the layout showed tags too.
+- An article that is restored from the bin has its tags again.
+- Several articles can be deleted for good together from the list of articles. One that cannot be deleted stays in the bin.
+- The polls of an article take votes again once it is restored from the bin. The sitemap and the menus hear of it as they do of a restored page.
+- Lists, clean-ups and links between tables find their rows through an index. Run the new migration.
+- The list of articles has one low row of tiles, as the list of pages has. SEO issues are one tile there, and **Posting rhythm** shows once **Show charts above lists** is on in the admin settings.
+- Two of the example articles have pictures that fit them: a laptop on a desk, and a meeting room. They showed vases.
+- The recent articles in the footer are one link each for the keyboard and a screen reader, not two. A click on the picture still opens the article. Needs Layout Builder 1.0.68 or later.
+- The author and tag pages keep the author or tag they were opened for.
+- The migration that lets roles which publish only articles keep publishing does so also on a server that runs only the public role. Before, it left them out there and did not run again. If that has happened, the update does not mend it: give those roles the right to publish pages in **Roles**. Needs the Core release that builds permission names without Filament Shield.
+- The short form of an article keeps the picture chosen from the library, and leaves the article's other settings as they are. Needs the Core release that reads library pictures.
+- An article with a picture from the library is no longer listed as one that needs a picture, and its share preview shows that picture. Needs the Core release that reads library pictures.
+- The big heading of an article, the archive and the tags page shows the formatting the page's title was given with **Edit as HTML**.
+- Names are shown exactly as typed in headings, lists and pickers, also when they hold signs such as `<` or `&`.
 - The months of the archive and the tag behind an address are used again from the cache where `serializable_classes` is `false` in `config/cache.php`, as in a new Laravel application. They were worked out and stored again on each visit. Articles and tag lists follow with the Core release that stores records as plain rows. There is nothing to do after the update.
 - An article has the same buttons as a page: **Save**, **Publish** or **Send for review**, and an arrow beside it with the rest, such as **Save as draft**, **Schedule**, **Unpublish** and **Duplicate as new draft**. The Publish box has no buttons of its own any more. Somebody who may not publish can now prepare changes to a live article: they wait in its draft. Needs the Core release with the new Save buttons.
 - The menu of an article offers **New article**. It said "New page", though it made an article.
+- The window that adds a widget says that **Popular Articles** and **Latest Articles** list articles. It said "Lists the newest pages".
 - The latest articles stay out of the footer while there are none. Visitors saw the heading with "Check back later..." below it. The block is there again with the first article.
 - The latest articles in the footer have their heading and dates in the language of the page, and so does the date above an article. A German page said "Recent Articles" and "20 Dec 2026".
-- The articles widget opens only for somebody who may also open the list of articles. Its own permission was enough, and where an application showed the widget on a screen of its own, outside the panel's dashboards, everybody signed in saw it.
-- With Capell inside an application's own panel, the articles widget on the dashboard opens for an Administrator, an Editor and an Author. It opened for the owner alone, because Blog did not declare its permission, `View:ListArticlesFilamentWidget`. The widget now lists only articles of the sites a person may work on; it listed those of every site.
 - The settings of a related articles widget are saved again from its own form, and saving keeps the part that shows it.
 - Adding Blog, and running its setup, installing it again or upgrading, leaves the layouts a site has already as they are. Before, the first setup put its latest articles, tags and archives beside every page. You find them in the Add widget window. A site that has them keeps them.
 - Setup runs inside the admin when you add the extension there, also on a host that allows no commands.

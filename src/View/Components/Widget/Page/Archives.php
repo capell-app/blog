@@ -15,6 +15,7 @@ use Capell\Core\Models\Page;
 use Capell\Core\Models\PageUrl;
 use Capell\Core\Models\Site;
 use Capell\Core\Models\Theme;
+use Capell\Core\Support\Content\PageHeading;
 use Capell\FoundationTheme\View\Components\Widget\AbstractWidget;
 use Capell\Frontend\Facades\Frontend;
 use Closure;
@@ -134,7 +135,8 @@ class Archives extends AbstractWidget
         $pageTranslation = $page instanceof Model && $page->relationLoaded('translation') ? $page->getRelation('translation') : null;
         $showPageContent = (bool) ($this->widgetData['meta']['show_page_content'] ?? false);
         $showPageTitle = (bool) ($this->widgetData['meta']['show_page_title'] ?? false);
-        $title = $this->stringAttribute($widgetTranslation, 'title')
+        $ownTitle = $this->stringAttribute($widgetTranslation, 'title');
+        $title = $ownTitle
             ?: ($showPageTitle ? $this->stringAttribute($pageTranslation, 'title') : null);
         $content = $this->stringAttribute($widgetTranslation, 'content')
             ?: ($showPageContent ? $this->stringAttribute($pageTranslation, 'content') : null);
@@ -153,6 +155,7 @@ class Archives extends AbstractWidget
             headingStyle: $this->widget->getMeta('heading_style'),
             muted: in_array($this->containerKey, $secondaryContainers, true),
             headingTag: $showPageTitle ? 'h1' : (is_string($configuredHeadingTag) ? $configuredHeadingTag : 'h2'),
+            heading: $showPageTitle && $ownTitle === null ? PageHeading::ofTitle($pageTranslation) : null,
         );
     }
 

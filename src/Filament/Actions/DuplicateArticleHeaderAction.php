@@ -11,7 +11,7 @@ use Filament\Actions\Action;
 use Filament\Notifications\Notification;
 use Override;
 
-/** Duplicate as new draft, on the article editor and on each row of the articles list. */
+/** Copies an article as a new draft, on the article editor and on each row of the articles list. */
 final class DuplicateArticleHeaderAction extends Action
 {
     #[Override]
@@ -26,9 +26,9 @@ final class DuplicateArticleHeaderAction extends Action
             ->modalHeading(__('capell-blog::article.duplicate.heading'))
             ->modalDescription(__('capell-blog::article.duplicate.description'))
             ->modalSubmitActionLabel(__('capell-blog::article.duplicate.submit'))
-            ->visible(fn (?Article $record): bool => $record instanceof Article && self::allowed($record))
+            ->visible(fn (?Article $record): bool => $record instanceof Article && $this->allowed($record))
             ->action(function (Article $record, Action $action): void {
-                abort_unless(self::allowed($record), 403);
+                abort_unless($this->allowed($record), 403);
 
                 $replica = DuplicateArticleAction::run($record);
 
@@ -45,7 +45,7 @@ final class DuplicateArticleHeaderAction extends Action
     }
 
     /** Duplicating makes a new article, so it needs both the replicate and the create permission. */
-    private static function allowed(Article $record): bool
+    private function allowed(Article $record): bool
     {
         return ArticleResource::canReplicate($record) && ArticleResource::canCreate();
     }

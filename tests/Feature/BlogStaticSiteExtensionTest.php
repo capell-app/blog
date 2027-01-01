@@ -166,3 +166,34 @@ it('skips archive URLs when the archive page has no URL row', function (): void 
     expect($archivePage->pageUrl)->toBeNull()
         ->and($visited)->toBeEmpty();
 });
+
+it('visits the oldest month of a blog that is years old', function (): void {
+    $language = Language::factory()->create();
+    $site = Site::factory()->recycle($language)->withTranslations(siteDomainData: [
+        'scheme' => 'https',
+        'domain' => '8.8.8.8',
+        'path' => null,
+        'status' => true,
+    ])->create();
+    $firstMonth = CarbonImmutable::parse('2021-01-10');
+
+    Article::factory()
+        ->count(20)
+        ->site($site)
+        ->withTranslations()
+        ->sequence(fn (Sequence $sequence): array => [
+            'name' => 'Monthly static article ' . $sequence->index,
+            'visible_from' => $firstMonth->addMonths($sequence->index),
+        ])
+        ->create();
+
+    $blogCreator = resolve(BlogCreator::class);
+    $archivePage = $blogCreator->createArchivePage($blogCreator->createArchivesPage($blogCreator->createBlogPage($site)));
+
+    $visited = [];
+    (new BlogStaticSiteExtension)($site, $site->siteDomains->sole(), function (string $url) use (&$visited): void {
+        $visited[] = $url;
+    });
+
+    expect($visited)->toContain(rtrim(blogTestPageUrl($archivePage->pageUrl)->full_url, '/*') . '/2021-01');
+});

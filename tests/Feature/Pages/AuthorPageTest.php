@@ -192,7 +192,9 @@ test('author archive renders without lazy loading page relations', function (): 
     [$site, , $authorPage] = blogAuthorArchiveSurface();
 
     $author = User::factory()->create(['name' => 'Ada Lovelace']);
+    // Laravel only reports a lazy load on a model that was read together with others.
     blogAuthorArticle($site, $author, ['title' => 'Analytical Engine Notes']);
+    blogAuthorArticle($site, $author, ['title' => 'Notes on the Difference Engine']);
 
     $previous = EloquentModel::preventsLazyLoading();
     EloquentModel::preventLazyLoading();
@@ -200,7 +202,8 @@ test('author archive renders without lazy loading page relations', function (): 
     try {
         get(blogAuthorArchiveUrl($authorPage, 'ada-lovelace'))
             ->assertOk()
-            ->assertSeeText('Analytical Engine Notes');
+            ->assertSeeText('Analytical Engine Notes')
+            ->assertSeeText('Notes on the Difference Engine');
     } finally {
         EloquentModel::preventLazyLoading($previous);
     }

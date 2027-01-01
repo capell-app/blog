@@ -2,16 +2,25 @@
 
 declare(strict_types=1);
 
-use Capell\Blog\Actions\CreateBlogPagesAction;
+use Capell\Blog\Enums\BlogPageTypeEnum;
+use Capell\Core\Models\Page;
 use Capell\Core\Models\Site;
 use Illuminate\Console\Command;
 
-it('runs demo command and creates articles and tags for the site', function (): void {
-    $site = Site::factory()->create();
-
-    CreateBlogPagesAction::shouldRun()->once();
+it('creates the blog, archives and tags pages for the chosen site only', function (): void {
+    $site = Site::factory()->withTranslations()->create();
+    $other = Site::factory()->withTranslations()->create();
 
     $this->artisan('capell:blog-create-pages', ['site' => $site->id])
-        ->expectsOutput('Blog pages created successfully for site: ' . $site->name)
         ->assertExitCode(Command::SUCCESS);
+
+    $types = static fn (Site $site): array => Page::query()
+        ->where('site_id', $site->getKey())
+        ->with('blueprint')
+        ->get()
+        ->pluck('blueprint.key')
+        ->all();
+
+    expect($types($site))->toContain(BlogPageTypeEnum::Blog->value, BlogPageTypeEnum::Archive->value, BlogPageTypeEnum::Tag->value)
+        ->and($types($other))->toBe([]);
 });

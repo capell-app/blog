@@ -43,11 +43,13 @@ Adding or removing tags updates tag listings and related widgets. A tag change c
 
 `/blog/author/{author-slug}` lists the published articles created by one author on that site and language. The page is a system wildcard page like the tag and archive wildcards; it is not selectable as a page type and is not listed in navigation.
 
-Capell's users table is owned by Core and has no slug, username, or public profile route, and a package must not add columns to it. The author's public slug is therefore derived from their display name at request time, and an incoming slug is matched only against authors who actually have published articles on the requested site and language. Nothing that identifies the account is published: the user id and email address never appear in the URL or in the rendered page.
+Capell's users table is owned by Core and has no slug, username, or public profile route, and a package must not add columns to it. The author's public slug is therefore made at request time from their display name and a short code, such as `jane-smith-3f9a1c0b7e`. The code is worked out from the account and the application key, so nobody can read the user id from it. An incoming slug is matched only against authors who have published articles on the requested site and language. The user id and email address never appear in the URL or in the rendered page.
 
-Two consequences follow from deriving the slug from the name. Renaming an author changes their archive URL and leaves the old URL returning 404, so treat author renames like a slug change and add a redirect if the old URL was linked. When two authors' names slugify to the same value, the account with the lowest user id wins that URL and the other author has no reachable archive; give one of them a distinguishing display name if that matters.
+The code decides which author is meant. Renaming an author changes the name in new links and the old address keeps working. Two authors with the same name each have an archive of their own. Changing the application key changes every code, so links from outside to author archives stop working then.
 
-An unknown slug, an ambiguous slug that loses the tie-break, and an author with no published articles all return 404.
+Addresses without a code, which earlier versions published, still open. When two authors share such an address, it shows the account with the lowest user id.
+
+An unknown slug and an author with no published articles both return 404.
 
 Soft-deleting an article removes it from normal public queries and keeps it available to restore. Force-delete is the irreversible content-removal path. Blog has no age-based archive or deletion schedule.
 

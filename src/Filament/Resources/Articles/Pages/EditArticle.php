@@ -46,7 +46,7 @@ class EditArticle extends EditPage
     }
 
     /**
-     * Core's Replicate action is typed for pages and cannot copy an article; Duplicate as new draft replaces it.
+     * Core's Replicate action is typed for pages and cannot copy an article; Blog's own Copy replaces it.
      *
      * @return array<Action|ActionGroup>
      */

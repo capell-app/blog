@@ -18,14 +18,17 @@ use Capell\Frontend\Facades\Frontend;
 use Capell\Frontend\Livewire\Page\AbstractPage;
 use Capell\Frontend\Support\Loader\PageLoader;
 use Capell\Frontend\Support\State\FrontendState;
+use Capell\Tags\Data\ResolvedTagSlugData;
 use Capell\Tags\Models\Tag as TagModel;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
+use Livewire\Attributes\Locked;
 use Override;
 
 class Tag extends AbstractPage
 {
+    #[Locked]
     public ?string $tagSlug = null;
 
     protected static string $defaultView = 'capell-blog::livewire.page.results';
@@ -76,7 +79,7 @@ class Tag extends AbstractPage
 
         $resolution = TagLoader::tagPageResolution($this->tagSlug, $site, $language);
 
-        abort_unless($resolution !== null, 404);
+        abort_unless($resolution instanceof ResolvedTagSlugData, 404);
 
         RedirectMergedTagSlugAction::run($resolution, $page, $language);
 

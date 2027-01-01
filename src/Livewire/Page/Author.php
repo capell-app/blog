@@ -19,10 +19,12 @@ use Capell\Frontend\Livewire\Page\AbstractPage;
 use Capell\Frontend\Support\Loader\PageLoader;
 use Capell\Frontend\Support\State\FrontendState;
 use Illuminate\Database\Eloquent\Builder;
+use Livewire\Attributes\Locked;
 use Override;
 
 class Author extends AbstractPage
 {
+    #[Locked]
     public ?string $authorSlug = null;
 
     protected static string $defaultView = 'capell-blog::livewire.page.results';

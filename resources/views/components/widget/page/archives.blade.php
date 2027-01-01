@@ -9,7 +9,7 @@
 ])
 
 <x-capell-theme-foundation::widget.wrapper
-    class="capell-page-archives widget widget-{{ $widget->key }}"
+    class="capell-page-archives widget widget-{{ $widget->designKey() }}"
     :$container
     :$containerKey
     :$containerWidth
@@ -25,6 +25,7 @@
             :divider="$contentData->divider"
             :text-align="$contentData->textAlign"
             :title="$contentData->title"
+            :heading="$contentData->heading?->ifFormatted()"
             :heading-style="$contentData->headingStyle"
             :heading-tag="$contentData->headingTag"
         />

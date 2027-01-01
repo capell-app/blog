@@ -32,6 +32,7 @@ use Capell\Core\Models\Language;
 use Capell\Core\Models\Layout;
 use Capell\Core\Models\Page;
 use Capell\Core\Models\Site;
+use Capell\Core\Support\Content\PageHeading;
 use Capell\FoundationTheme\Actions\ResolveFoundationThemeTokensAction;
 use Capell\Frontend\Contracts\FrontendContextReader;
 use Capell\Frontend\Contracts\FrontendRuntimeManifestContributor;
@@ -92,7 +93,14 @@ final class BlogFrontendRuntimeManifestContributor implements FrontendRuntimeMan
             $this->prepareRelatedArticlesOfOrdinaryPage($context, $page, $site, $language);
         }
 
+        $onlyFooterTags = $context->getFrontendData('blog.sidebar_tags') === null;
         $this->prepareFooterWidgetData($context, $site, $language);
+
+        // The footer needs a few tags. A page with a Tags widget lists them all, whatever its layout is called.
+        if ($onlyFooterTags && $this->layoutUsesWidget($context, WidgetComponentEnum::Tags)) {
+            $context->setFrontendData('blog.sidebar_tags', TagLoader::getTags($site, $language, hasArticles: true));
+        }
+
         PrepareBlogFeedLinksAction::run($context, $site, $language, request());
     }
 
@@ -323,7 +331,8 @@ final class BlogFrontendRuntimeManifestContributor implements FrontendRuntimeMan
 
         $this->prepareFoundationThemeRuntimeData($context, $page, $site, $language);
         $this->prepareArchiveSidebarData($context, $site, $language);
-        $this->prepareArchiveWidget($context, $site, $language);
+        // The page readers come to for older posts, and its list has no second page: it names every month.
+        $this->prepareArchiveWidget($context, $site, $language, everyMonth: true);
     }
 
     private function prepareArchiveSidebarData(FrontendContextReader $context, Site $site, Language $language): void
@@ -342,7 +351,7 @@ final class BlogFrontendRuntimeManifestContributor implements FrontendRuntimeMan
         $context->setFrontendData('blog.tag_page', TagLoader::getTagResultsPage($site, $language));
     }
 
-    private function prepareArchiveWidget(FrontendContextReader $context, Site $site, Language $language): void
+    private function prepareArchiveWidget(FrontendContextReader $context, Site $site, Language $language, bool $everyMonth = false): void
     {
         if ($context->getFrontendData('blog.archives') !== null) {
             return;
@@ -359,7 +368,8 @@ final class BlogFrontendRuntimeManifestContributor implements FrontendRuntimeMan
             site: $site,
             language: $language,
             group: BlogTypeGroupEnum::Article->value,
-            limit: $this->paginationLimit(),
+            limit: $everyMonth ? null : $this->paginationLimit(),
+            pagination: ! $everyMonth,
         ));
     }
 
@@ -550,6 +560,9 @@ final class BlogFrontendRuntimeManifestContributor implements FrontendRuntimeMan
             ? $pageType->getAttribute('meta')
             : [];
 
+        // Only what somebody typed: the translation makes a summary from the text, which the page prints right below.
+        $typedSummary = data_get($pageTranslation?->getAttribute('meta'), 'summary');
+
         $previousPage = null;
         $nextPage = null;
 
@@ -561,7 +574,7 @@ final class BlogFrontendRuntimeManifestContributor implements FrontendRuntimeMan
         return new ArticleWidgetRenderData(
             title: is_string($pageTranslation?->getAttribute('title')) ? $pageTranslation->getAttribute('title') : null,
             label: is_string($pageTranslation?->getAttribute('label')) ? $pageTranslation->getAttribute('label') : null,
-            summary: is_string($pageTranslation?->getAttribute('summary')) ? $pageTranslation->getAttribute('summary') : null,
+            summary: is_string($typedSummary) && trim($typedSummary) !== '' ? $typedSummary : null,
             content: is_string($pageTranslation?->getAttribute('content')) ? $pageTranslation->getAttribute('content') : null,
             contentStructure: $pageType?->getAttribute('content_structure'),
             image: $articleImage,
@@ -573,6 +586,7 @@ final class BlogFrontendRuntimeManifestContributor implements FrontendRuntimeMan
             homeUrl: is_string($siteDomain?->getAttribute('url')) ? $siteDomain->getAttribute('url') : null,
             previous: ArticleNeighborLinkData::fromPage($previousPage),
             next: ArticleNeighborLinkData::fromPage($nextPage),
+            heading: PageHeading::ofTitle($pageTranslation),
         );
     }
 

@@ -79,6 +79,7 @@ class BlogStaticSiteExtension
             $site,
             $language,
             BlogTypeGroupEnum::Article->value,
+            pagination: false,
         );
 
         // The sitemap uses this action too, so generated URLs follow the archive route's YYYY-MM format.

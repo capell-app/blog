@@ -10,6 +10,7 @@ use Capell\Core\Contracts\PublicRead\EvaluatesPublicPageReadCandidatesIndividual
 use Capell\Core\Contracts\PublicRead\PublicPageReadEligibility;
 use Capell\Core\Contracts\PublicRead\SchedulesPublicReadTransitions;
 use Capell\Core\Data\PublicRead\PublicPageReadCandidateData;
+use Capell\Core\Models\Language;
 use Capell\Core\Models\Site;
 use Capell\Core\Models\SiteDomain;
 use Capell\Core\Support\PublicRead\PublicPageReadEligibilityRegistry;
@@ -85,6 +86,38 @@ it('skips published articles without persisted page URLs from the blog feed', fu
     expect($xml)
         ->not->toContain('Unlinked article')
         ->and(substr_count($xml, '<item>'))->toBe(1);
+});
+
+it('serves the feed of a second language that has a host of its own', function (): void {
+    $fixture = blogFeedFixture();
+    $german = Language::factory()->forCountry('German', 'de', 'de', 'de', 1, true)->create();
+    SiteDomain::factory()->site($fixture['site'])->language($german)->createOne([
+        'default' => false,
+        'domain' => 'de.example.com',
+        'path' => null,
+        'scheme' => 'https',
+    ]);
+    EnsureBlogPublishingSurfaceAction::run(new BlogPublishingSurfaceRequestData(site: Site::query()->findOrFail($fixture['site']->id)));
+    Article::factory()
+        ->site($fixture['site'])
+        ->withTranslations([$german], ['title' => 'Rosen schneiden'])
+        ->create(['visible_from' => CarbonImmutable::parse('2026-01-16 10:00:00')]);
+
+    $xml = get('https://de.example.com/blog/feed.xml')->assertOk()->content();
+
+    expect($xml)
+        ->toContain('Rosen schneiden')
+        ->toContain('href="https://de.example.com/blog/feed.xml"')
+        ->not->toContain('Useful &amp; Practical');
+});
+
+it('names the address that answers when the site starts at a path', function (): void {
+    blogFeedFixture();
+    SiteDomain::query()->where('domain', 'example.com')->sole()->update(['path' => '/en']);
+
+    $xml = get('https://example.com/blog/feed.xml')->assertOk()->content();
+
+    expect($xml)->toContain('href="https://example.com/blog/feed.xml" rel="self"');
 });
 
 /**

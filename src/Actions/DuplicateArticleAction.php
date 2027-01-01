@@ -9,6 +9,7 @@ use Capell\Core\Actions\IncrementNameAction;
 use Capell\Core\Models\Translation;
 use Capell\Core\Support\Publishing\PublishSentinel;
 use Capell\Core\Support\Slug\SlugGenerator;
+use Illuminate\Support\Str;
 use Lorisleiva\Actions\Concerns\AsFake;
 use Lorisleiva\Actions\Concerns\AsObject;
 use RuntimeException;
@@ -24,6 +25,8 @@ final class DuplicateArticleAction
 {
     use AsFake;
     use AsObject;
+
+    private const string NUMBER = '/ \((\d+)\)$/';
 
     public function handle(Article $article): Article
     {
@@ -45,7 +48,7 @@ final class DuplicateArticleAction
             foreach ($article->translations as $translation) {
                 $replica->translations()->create([
                     ...$translation->only($translation->getFillable()),
-                    'meta' => array_replace($translation->meta ?? [], ['slug' => $this->slug($article, $translation)]),
+                    'meta' => array_replace($translation->meta ?? [], ['slug' => $this->slug($article, $replica, $translation)]),
                 ]);
             }
 
@@ -72,20 +75,26 @@ final class DuplicateArticleAction
         return $name;
     }
 
-    private function slug(Article $article, Translation $translation): string
+    /** The original's address with the number of the copy's name, or the next one that is free. */
+    private function slug(Article $article, Article $replica, Translation $translation): string
     {
-        $name = trim((string) ($translation->slug ?? $translation->title ?? $article->name), '/') . ' copy';
-        $slug = SlugGenerator::slug($name);
+        $base = SlugGenerator::slug(trim((string) ($translation->slug ?? $translation->title ?? $article->name), '/'));
+
+        // A copy of a copy counts on, and does not collect numbers.
+        if (preg_match(self::NUMBER, $article->name, $own) === 1) {
+            $base = Str::chopEnd($base, '-' . $own[1]);
+        }
+
+        $number = preg_match(self::NUMBER, $replica->name, $next) === 1 ? (int) $next[1] : 2;
 
         while (Translation::query()
             ->where('translatable_type', $article->getMorphClass())
             ->where('language_id', $translation->language_id)
-            ->where('meta->slug', $slug)
+            ->where('meta->slug', $base . '-' . $number)
             ->exists()) {
-            $name = $this->increment($name);
-            $slug = SlugGenerator::slug($name);
+            $number++;
         }
 
-        return $slug;
+        return $base . '-' . $number;
     }
 }

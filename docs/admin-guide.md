@@ -8,7 +8,7 @@ This guide is for the people who run the blog: editors who write and publish art
 
 1. Open **Articles** in the admin navigation.
 2. Click **New article**.
-3. Give it a **Title**. This is the headline readers see.
+3. Give it a **Title**, the headline readers see, and a **Summary** if you have one. Click **Create**: the article is saved as a draft and its editor opens.
 4. Write your article in the body. You can add text, images, and other blocks just as you build any page.
 5. Set the featured image through the article's quick editor: in **Settings**, choose **Image**. This image is used when the article is shared or listed.
 6. Add **Tags** to group it with related articles (for example "Product news").
@@ -31,7 +31,7 @@ To take a live article down, open the arrow and choose **Unpublish**.
 
 ### How to schedule an article for later
 
-1. Create the article and save it as a draft. The create form and the quick editor have a **Publish on** field, but it only takes a blank or past date, so it cannot schedule a future article.
+1. Create the article and save it as a draft. Its date field, **Live since**, takes only today or an earlier day.
 2. Open the saved article, open the arrow beside **Publish** and choose **Schedule**. Set when it goes live and, if it should end, when it comes down. On a live article with a draft, this is when the draft goes live.
 3. A line at the top now says when it goes live. Use **Change** or **Cancel** there.
 4. It stays hidden until that moment, then goes live on its own. You do not need to come back and publish it.
@@ -80,17 +80,16 @@ In the article editor, choose a person in the **Author** field. Their name, phot
 
 ### Who does what
 
-| Role            | First useful screen                                                                                   |
-| --------------- | ----------------------------------------------------------------------------------------------------- |
-| Writer / editor | **Articles**: write, draft, schedule, publish                                                         |
-| Site owner      | **Articles** list: see what is published vs in progress, plus the **Article health** dashboard widget |
+| Role            | First useful screen                                     |
+| --------------- | ------------------------------------------------------- |
+| Writer / editor | **Articles**: write, draft, schedule, publish           |
+| Site owner      | **Articles** list: see what is published vs in progress |
 
 ## Troubleshooting for editors
 
-| What you see                                            | What it means                                                                                                | What to do                                                                                                                                                                            |
-| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| My article isn't on the site                            | It is still a **Draft**, or the line at the top says when it goes live                                       | Open it and click **Publish**                                                                                                                                                         |
-| A scheduled article didn't appear                       | The publish time is still ahead, the application clock is wrong, or the page cache still has the old content | Check the date in the line at the top and the timezone. If HTML caching is enabled, ask the site administrator to check the scheduler, queue worker, and pending cache invalidations. |
-| My change isn't showing on the live page                | The public page is still serving a cached copy                                                               | Wait a moment, or ask whoever manages caching to clear it for that page                                                                                                               |
-| The **Article health** widget shows an unexpected total | It summarises article statuses, top tags, and language coverage across the blog                              | Review the article list or translation coverage to find the records behind the total                                                                                                  |
-| A tag or archive page is empty                          | No published articles use that tag or fall in that month yet                                                 | Publish articles with that tag, or hide the empty page                                                                                                                                |
+| What you see                             | What it means                                                                                                | What to do                                                                                                                                                                            |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| My article isn't on the site             | It is still a **Draft**, or the line at the top says when it goes live                                       | Open it and click **Publish**                                                                                                                                                         |
+| A scheduled article didn't appear        | The publish time is still ahead, the application clock is wrong, or the page cache still has the old content | Check the date in the line at the top and the timezone. If HTML caching is enabled, ask the site administrator to check the scheduler, queue worker, and pending cache invalidations. |
+| My change isn't showing on the live page | The public page is still serving a cached copy                                                               | Wait a moment, or ask whoever manages caching to clear it for that page                                                                                                               |
+| A tag or archive page is empty           | No published articles use that tag or fall in that month yet                                                 | Publish articles with that tag, or hide the empty page                                                                                                                                |

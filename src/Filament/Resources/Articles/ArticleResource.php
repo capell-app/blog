@@ -6,10 +6,12 @@ namespace Capell\Blog\Filament\Resources\Articles;
 
 use BackedEnum;
 use Capell\Admin\Enums\ConfiguratorTypeEnum;
+use Capell\Admin\Filament\ListKit\ListKitTile;
 use Capell\Admin\Filament\Resources\Pages\PageResource;
 use Capell\Admin\Filament\Resources\Pages\RelationManagers\ChildrenRelationManager;
 use Capell\Admin\Filament\Resources\Pages\RelationManagers\SiblingsRelationManager;
 use Capell\Admin\Filament\Resources\Pages\Widgets\ListPageAlertsWidget;
+use Capell\Blog\Actions\ApplyArticleNeedsAttentionScopeAction;
 use Capell\Blog\Actions\GetArticleLayoutAction;
 use Capell\Blog\Actions\ResolveArticleCreateSiteAction;
 use Capell\Blog\Actions\ResolveEligibleArticleBlueprintAction;
@@ -21,8 +23,6 @@ use Capell\Blog\Filament\Resources\Articles\Pages\ListArticles;
 use Capell\Blog\Filament\Resources\Articles\Schemas\ArticleForm;
 use Capell\Blog\Filament\Resources\Articles\Tables\ArticlePagesTable;
 use Capell\Blog\Filament\Resources\Articles\Widgets\ArticlePostingRhythmWidget;
-use Capell\Blog\Filament\Resources\Articles\Widgets\ArticleSeoOverviewWidget;
-use Capell\Blog\Filament\Resources\Articles\Widgets\ArticleStatusTilesWidget;
 use Capell\Blog\Models\Article;
 use Capell\Blog\Providers\BlogServiceProvider;
 use Capell\Blog\Support\Loader\BlogLoader;
@@ -148,10 +148,27 @@ class ArticleResource extends PageResource
     {
         return [
             ListPageAlertsWidget::class,
-            ArticleStatusTilesWidget::class,
             ArticlePostingRhythmWidget::class,
-            ArticleSeoOverviewWidget::class,
         ];
+    }
+
+    /** Drafts, scheduled and published as on the Pages list. What an article misses is asked in its own way. */
+    #[Override]
+    public static function listKitTiles(): array
+    {
+        return array_map(static fn (ListKitTile $tile): ListKitTile => $tile->key === 'needs_attention'
+            ? ListKitTile::make('needs_attention')
+                ->label(__('capell-blog::list.filters.needs_attention'))
+                ->description(__('capell-blog::list.needs_attention_description'))
+                ->icon('heroicon-o-exclamation-triangle')
+                ->color('warning')
+                ->query(static function (Builder $query): Builder {
+                    ApplyArticleNeedsAttentionScopeAction::run($query);
+
+                    return $query;
+                })
+                ->filters([ArticlePagesTable::NEEDS_ATTENTION_FILTER => ['isActive' => true]])
+            : $tile, parent::listKitTiles());
     }
 
     #[Override]

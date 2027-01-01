@@ -140,7 +140,8 @@ test('archives page list articles archives by month/year', function (): void {
 test('archive page list articles by month/year', function (): void {
     $blogCreator = resolve(BlogCreator::class);
 
-    $siteDomain = SiteDomain::factory()->default()->create();
+    // The title names the month, and a language drawn by chance can write it another way.
+    $siteDomain = SiteDomain::factory()->default()->createOne(['language_id' => Language::factory()->english()]);
     $site = $siteDomain->site;
 
     $blogPage = $blogCreator->createBlogPage($site);
@@ -419,4 +420,28 @@ test('archives sitemap skips a blog ancestor whose url became a stand-alone redi
 
     expect($top->pageId)->toBe($archivesPage->id)
         ->and($top->url)->toBe($archivesPage->fresh()?->pageUrl?->full_url);
+});
+
+test('the archives page links to the oldest month of a blog that is years old', function (): void {
+    $blogCreator = resolve(BlogCreator::class);
+    $site = SiteDomain::factory()->default()->create()->site;
+    $blogCreator->createArticlePageType();
+    $archivesPage = $blogCreator->createArchivesPage($blogCreator->createBlogPage($site));
+    $archivePage = $blogCreator->createArchivePage($archivesPage);
+    $firstMonth = CarbonImmutable::parse('2021-01-10');
+
+    Article::factory()
+        ->count(20)
+        ->site($site)
+        ->layout($blogCreator->createArticleLayout())
+        ->withTranslations($site->languages)
+        ->sequence(fn (Sequence $sequence): array => [
+            'name' => 'Monthly article ' . $sequence->index,
+            'visible_from' => $firstMonth->addMonths($sequence->index),
+        ])
+        ->create();
+
+    get(blogTestPageUrl($archivesPage->pageUrl)->full_url)
+        ->assertOk()
+        ->assertSee(GenerateArchiveUrlAction::run(blogTestPageUrl($archivePage->pageUrl), ArchiveMonthData::fromDate($firstMonth)), false);
 });

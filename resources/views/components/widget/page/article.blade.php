@@ -1,5 +1,6 @@
 {{-- @blaze-standard-compiler: a class component renders this view directly. --}}
 @php
+    use Capell\Frontend\Actions\ResolvePublicMediaAltTextAction;
     use Capell\Frontend\Enums\RenderHookLocation;
     use Capell\Frontend\Support\Render\RenderHookRegistry;
 @endphp
@@ -17,6 +18,7 @@
 ])
 @php
     use Capell\Blog\Data\ArticleWidgetRenderData;
+    use Capell\Core\Support\Content\PageHeading;
 
     $nextPage ??= null;
     $previousPage ??= null;
@@ -48,7 +50,7 @@
 @endphp
 
 <x-capell-theme-foundation::widget.wrapper
-    class="capell-page-article widget widget-{{ $widget->key }}"
+    class="capell-page-article widget widget-{{ $widget->designKey() }}"
     :$container
     :$containerKey
     :$containerWidth
@@ -131,7 +133,7 @@
                 <{{ $headingTag }}
                     class="max-w-4xl text-4xl leading-[1.05] font-semibold text-balance text-slate-950 dark:text-[var(--foundation-heading-fg)] md:text-6xl"
                 >
-                    {{ $articleRenderData->title }}
+                    {{ PageHeading::show($articleRenderData->heading, $articleRenderData->title) }}
                 </{{ $headingTag }}>
 
                 @if ($summary)
@@ -144,7 +146,7 @@
                     >
                         <img
                             src="{{ $articleImage->getUrl() }}"
-                            alt="{{ $articleRenderData->title }}"
+                            alt="{{ ResolvePublicMediaAltTextAction::run($articleImage, $articleRenderData->title) }}"
                             class="aspect-[16/9] w-full object-cover"
                         />
                     </figure>

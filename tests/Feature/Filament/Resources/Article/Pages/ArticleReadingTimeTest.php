@@ -135,7 +135,7 @@ test('a duplicate is a new draft: no publish or end date, a new name and slug', 
     expect($article->refresh()->visible_from)->not->toBeNull();
 });
 
-test('Duplicate as new draft on the editor creates the copy and opens it', function (): void {
+test('Copy on the editor creates the copy and opens it', function (): void {
     $article = articleWithWords(10);
 
     livewire(EditArticle::class, ['record' => $article->getRouteKey()])
@@ -191,6 +191,21 @@ test('duplicating again keeps the slug unique in each language', function (): vo
         ->and($slugs->count())->toBeGreaterThanOrEqual(3)
         ->and($slugs->unique()->count())->toBe($slugs->count());
 });
+
+test('a copy is called Copy and is numbered in its name and its address, as a copied page is', function (string $locale, string $label): void {
+    $article = articleWithWords(10);
+    $article->update(['name' => 'Fresh fish']);
+    $article->translation()->firstOrFail()->update(['meta' => ['slug' => 'fresh-fish']]);
+    app()->setLocale($locale);
+
+    $first = DuplicateArticleAction::run($article->refresh());
+    $second = DuplicateArticleAction::run($first);
+
+    expect(DuplicateArticleHeaderAction::make()->getLabel())->toBe($label)
+        ->and([$first->name, $first->translation()->firstOrFail()->slug])->toBe(['Fresh fish (2)', 'fresh-fish-2'])
+        ->and([$second->name, $second->translation()->firstOrFail()->slug])->toBe(['Fresh fish (3)', 'fresh-fish-3'])
+        ->and(mb_strlen((string) __('capell-blog::article.duplicate.description')))->toBeLessThanOrEqual(120);
+})->with([['en', 'Copy'], ['de', 'Kopieren']]);
 
 test('duplicating needs both the replicate and the create permission', function (array $grants, bool $allowed): void {
     /** @var list<string> $grants */

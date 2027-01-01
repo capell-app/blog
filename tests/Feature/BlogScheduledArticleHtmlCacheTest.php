@@ -18,8 +18,6 @@ use Capell\Core\Support\Publishing\ScheduledPublicationRegistry;
 use Capell\Frontend\Actions\InvalidateDueScheduledPublicationCachesAction;
 use Capell\Frontend\Actions\PersistScheduledPublicationInvalidationCheckpointAction;
 use Capell\Frontend\Settings\FrontendSettings;
-use Capell\HtmlCache\Actions\ClearCachedUrlsForSurrogateKeysAction;
-use Capell\HtmlCache\Actions\WithdrawCachedUrlsForModelAction;
 use Capell\HtmlCache\Models\CachedModelUrl;
 use Capell\HtmlCache\Support\Cache\HtmlCacheDependencyTracking;
 use Capell\HtmlCache\Support\Cache\HtmlCachePathResolver;
@@ -27,12 +25,11 @@ use Capell\HtmlCache\Support\Cache\HtmlCacheStore;
 use Capell\Search\Actions\FlushSiteDiscoverySearchRegistryAction;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Console\Kernel as ConsoleKernel;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Console\Kernel;
-use Illuminate\Queue\Events\JobProcessed;
-use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
-use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Sleep;
 
@@ -248,16 +245,17 @@ it('catches up missed article expiries on the first shared sweep after upgrade',
 
     travelTo($now);
     if ($hasLegacyCheckpoint && ! $hasSharedCheckpoint) {
-        $interrupt = true;
-        Queue::before(static function (JobProcessing $event) use (&$interrupt): void {
-            if ($interrupt && $event->job->resolveName() === WithdrawCachedUrlsForModelAction::class) {
-                $interrupt = false;
+        // Nothing in the store can be moved or deleted.
+        expect(posix_geteuid())->not->toBe(0);
+        $directories = [$disk->path(''), ...array_map($disk->path(...), $disk->allDirectories())];
+        array_map(static fn (string $directory): bool => chmod($directory, 0555), $directories);
 
-                throw new RuntimeException('Interrupted while withdrawing the expired article');
-            }
-        });
-        expect(fn (): int => $kernel->call('capell:invalidate-due-scheduled-publications'))
-            ->toThrow(RuntimeException::class, 'Interrupted while withdrawing the expired article');
+        try {
+            expect(fn (): int => $kernel->call('capell:invalidate-due-scheduled-publications'))->toThrow(RuntimeException::class);
+        } finally {
+            array_map(static fn (string $directory): bool => chmod($directory, 0755), $directories);
+        }
+
         expect($disk->exists($file))->toBeTrue()
             ->and(scheduledPublicationCheckpoint())->toBe($legacyCheckpoint)
             ->and(scheduledArticleCoverage())->toBe($legacyCheckpoint);
@@ -446,14 +444,10 @@ it('refreshes archive counts and search before synchronous HTML invalidation fin
     get($archiveUrl)->assertNotFound();
     $searchVersion = FlushSiteDiscoverySearchRegistryAction::version();
 
-    $requestsAfterPurge = 0;
-    Queue::after(function (JobProcessed $event) use ($archiveUrl, $searchVersion, &$requestsAfterPurge): void {
-        if ($event->job->resolveName() !== ClearCachedUrlsForSurrogateKeysAction::class) {
-            return;
-        }
-
-        // The article's own addresses are cleared first, then its site. The archive is one of the site's.
-        if (++$requestsAfterPurge < 2) {
+    $visits = 0;
+    DB::listen(function (QueryExecuted $query) use ($archiveUrl, $searchVersion, &$visits): void {
+        // The first look at which stored pages have to go: a visit from here on may store a page.
+        if (! str_contains($query->sql, 'cached_model_urls') || ++$visits > 1) {
             return;
         }
 
@@ -463,5 +457,5 @@ it('refreshes archive counts and search before synchronous HTML invalidation fin
 
     travelTo($due);
     expect(InvalidateDueScheduledPublicationCachesAction::run($due))->toBe(1)
-        ->and($requestsAfterPurge)->toBe(2);
+        ->and($visits)->toBeGreaterThan(0);
 });

@@ -12,6 +12,7 @@ use Capell\Core\Models\Language;
 use Capell\Core\Models\Page;
 use Capell\Core\Models\Site;
 use Capell\Core\Models\Theme;
+use Capell\Core\Support\Content\PageHeading;
 use Capell\FoundationTheme\View\Components\Widget\AbstractWidget;
 use Capell\Frontend\Facades\Frontend;
 use Capell\Tags\Models\Tag;
@@ -102,6 +103,7 @@ class Tags extends AbstractWidget
             );
 
         $this->tagListing = $tagListing;
+
         $this->tags = $this->tagListing->tags;
         $this->tagPage = $this->tagListing->tagPage;
         $this->withDarkMode = $theme instanceof Theme && (bool) $theme->withDarkMode;
@@ -137,7 +139,8 @@ class Tags extends AbstractWidget
         $pageType = $page instanceof Model && $page->relationLoaded('blueprint') ? $page->getRelation('blueprint') : null;
         $showPageContent = (bool) ($this->widgetData['meta']['show_page_content'] ?? false);
         $showPageTitle = (bool) ($this->widgetData['meta']['show_page_title'] ?? false);
-        $title = $this->stringAttribute($widgetTranslation, 'title')
+        $ownTitle = $this->stringAttribute($widgetTranslation, 'title');
+        $title = $ownTitle
             ?: ($showPageTitle ? $this->stringAttribute($pageTranslation, 'title') : null);
         $content = $this->stringAttribute($widgetTranslation, 'content')
             ?: ($showPageContent ? $this->stringAttribute($pageTranslation, 'content') : null);
@@ -158,6 +161,7 @@ class Tags extends AbstractWidget
             headingStyle: $this->widget->getMeta('heading_style'),
             muted: in_array($this->containerKey, $secondaryContainers, true),
             headingTag: $showPageTitle ? 'h1' : (is_string($configuredHeadingTag) ? $configuredHeadingTag : 'h2'),
+            heading: $showPageTitle && $ownTitle === null ? PageHeading::ofTitle($pageTranslation) : null,
         );
     }
 

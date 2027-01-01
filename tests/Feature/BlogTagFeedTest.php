@@ -22,6 +22,31 @@ use Illuminate\Database\Eloquent\Relations\Relation;
 
 use function Pest\Laravel\get;
 
+it('sends the old address of a renamed tag to the present one in one step', function (): void {
+    $fixture = blogTagFeedScenario();
+    // The address the site itself links the tag with.
+    $old = (string) parse_url($fixture['tagPageUrl'], PHP_URL_PATH);
+    $base = substr($old, 0, -strlen($fixture['slug']));
+
+    // A visit first, so that what the cache holds has to make way.
+    get('https://example.com' . $old)->assertOk();
+
+    $tag = Tag::query()->sole();
+
+    foreach (['second', 'third'] as $slug) {
+        $tag->update(['slug' => array_map(static fn (): string => $slug, $tag->getTranslations('slug'))]);
+    }
+
+    foreach ([$old, $base . 'second'] as $address) {
+        $response = get('https://example.com' . $address)->assertStatus(301)->assertRedirect('https://example.com' . $base . 'third');
+
+        // Kept by no browser for good: an address changed back would otherwise go round in a circle.
+        expect($response->headers->get('Cache-Control'))->toMatch('/no-cache|no-store/');
+    }
+
+    get('https://example.com' . $base . 'third')->assertOk();
+});
+
 it('renders an RSS feed limited to the requested tag', function (): void {
     $fixture = blogTagFeedScenario();
 

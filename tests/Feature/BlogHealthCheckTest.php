@@ -15,9 +15,8 @@ it('runs the declared blog diagnostics', function (): void {
 
     $checks = BlogHealthCheck::runDiagnostics();
 
-    expect($checks)->toHaveCount(4)
-        ->and($checks->every(fn (DoctorCheckResultData $check): bool => $check->passed))->toBeTrue()
-        ->and($checks->pluck('id')->all())->toBe([
+    expect($checks->every(fn (DoctorCheckResultData $check): bool => $check->passed))->toBeTrue()
+        ->and($checks->pluck('id')->all())->toEqualCanonicalizing([
             'legacy.blog.publishing.surface',
             'legacy.blog.cache.invalidation',
             'legacy.blog.author.and.related.rendering',

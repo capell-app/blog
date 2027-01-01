@@ -7,6 +7,7 @@ namespace Capell\Blog\Observers;
 use Capell\Blog\Actions\ClearBlogContentCacheAction;
 use Capell\Blog\Models\Article;
 use Capell\Core\Actions\FindPageUrlRestorationConflictAction;
+use Capell\Core\Actions\PageSavedAction;
 use Capell\Core\Models\PageUrl;
 use Capell\Core\Support\Publishing\PageReviewGuard;
 use Illuminate\Database\Eloquent\Collection;
@@ -71,6 +72,11 @@ class ArticleObserver
     {
         PageUrl::onlyTrashed()->whereKey($this->addressesInBin($article)->modelKeys())->restore();
         $this->clearCache($article);
+
+        // As for a page: the sitemap, menus and polls took it for deleted.
+        $article->getConnection()->afterCommit(static function () use ($article): void {
+            PageSavedAction::run($article, ['_restored' => true]);
+        });
     }
 
     /**

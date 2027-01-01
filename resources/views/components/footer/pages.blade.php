@@ -17,10 +17,9 @@
 
             <div @class(['grid', 'grid-cols-4 gap-x-3' => $page->image])>
                 @if ($page->image)
-                    <a
-                        href="{{ $url }}"
-                        title="{{ htmlspecialchars(strip_tags($page->translation->label)) }}"
-                        wire:navigate
+                    <x-capell-block-library::picture-link
+                        :url="$url"
+                        navigate
                     >
                         <x-capell::media
                             :square="true"
@@ -28,7 +27,7 @@
                             size="sm"
                             class="object-cover"
                         />
-                    </a>
+                    </x-capell-block-library::picture-link>
                 @endif
 
                 <a

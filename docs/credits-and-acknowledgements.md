@@ -25,13 +25,12 @@ Package role: Blog for Capell
 ## Optional Capell Bridges
 
 - [Comments](../../comments/README.md) owns comment behaviour and can attach discussion surfaces to Blog articles without Blog requiring it.
-- [Insights](../../insights/README.md) can power Blog traffic dashboard widgets when installed.
 - [Publishing Studio](../../publishing-studio/README.md) can add article workspace and editorial calendar behaviour when installed.
 - [Site Discovery](../../site-discovery/README.md) can consume Blog sitemap and public URL contributions when installed.
 
 ## What We Especially Appreciate
 
-Blog is useful because it composes focused Capell packages without absorbing them. Tags, navigation, and layout stay core dependencies; comments, insights, Publishing Studio, and Site Discovery remain optional bridges that stay updateable in their own packages.
+Blog is useful because it composes focused Capell packages without absorbing them. Tags, navigation, and layout stay core dependencies; comments, Publishing Studio, and Site Discovery remain optional bridges that stay updateable in their own packages.
 
 ## Keeping This Page Current
 

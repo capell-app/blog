@@ -187,14 +187,20 @@ it('resolves the address of an article that no cached page records yet', functio
     expect($urls->all())->toContain('https://editorial-blog.example.test' . blogEditorialPath($article));
 });
 
-it('withdraws the stored article page when it is hidden again, in either invalidation mode', function (string $mode, string $hideAs): void {
+it('withdraws the stored article page when it is hidden again or deleted, in either invalidation mode', function (string $mode, string $hideAs): void {
     config()->set('capell-html-cache.invalidation.mode', $mode);
     ['domain' => $domain, 'paths' => $paths] = blogEditorialSurface();
     blogEditorialGet($paths['listed article'])->assertOk();
     $file = resolve(HtmlCachePathResolver::class)->pathForUrl($paths['listed article'], $domain);
     expect(Storage::disk('page_cache')->exists($file))->toBeTrue();
 
-    Article::query()->firstOrFail()->update(['visible_from' => $hideAs === 'draft' ? PublishSentinel::draftValue() : CarbonImmutable::parse('2026-07-01 09:00:00')]);
+    $article = Article::query()->firstOrFail();
+
+    match ($hideAs) {
+        'deleted' => $article->delete(),
+        'draft' => $article->update(['visible_from' => PublishSentinel::draftValue()]),
+        default => $article->update(['visible_from' => CarbonImmutable::parse('2026-07-01 09:00:00')]),
+    };
 
     expect(Storage::disk('page_cache')->exists($file))->toBeFalse();
 })->with([
@@ -202,6 +208,8 @@ it('withdraws the stored article page when it is hidden again, in either invalid
     'instant future date' => ['instant', 'future'],
     'scheduled draft' => ['scheduled', 'draft'],
     'scheduled future date' => ['scheduled', 'future'],
+    'instant deletion' => ['instant', 'deleted'],
+    'scheduled deletion' => ['scheduled', 'deleted'],
 ]);
 
 it('shows a public article on the archive of the month it is moved to', function (): void {

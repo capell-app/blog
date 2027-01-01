@@ -8,7 +8,7 @@
 ])
 
 <x-capell-theme-foundation::widget.wrapper
-    class="capell-tag-tags widget widget-{{ $widget->key }} widget-tags"
+    class="capell-tag-tags widget widget-{{ $widget->designKey() }} widget-tags"
     :$container
     :$containerKey
     :$containerWidth
@@ -26,6 +26,7 @@
             :muted="$contentData->muted"
             :text-align="$contentData->textAlign"
             :title="$contentData->title"
+            :heading="$contentData->heading?->ifFormatted()"
             :heading-style="$contentData->headingStyle"
             :heading-tag="$contentData->headingTag"
         />

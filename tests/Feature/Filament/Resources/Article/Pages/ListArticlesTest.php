@@ -22,6 +22,7 @@ use Capell\Core\Models\Language;
 use Capell\Core\Models\Page;
 use Capell\Core\Models\PageUrl;
 use Capell\Core\Models\Site;
+use Capell\Core\Models\SiteDomain;
 use Capell\Tests\Fixtures\Models\User;
 use Capell\Tests\Support\Concerns\CreatesAdminUser;
 use Carbon\CarbonImmutable;
@@ -68,6 +69,19 @@ test('can list articles', function (): void {
         ->assertSuccessful()
         ->assertCountTableRecords(5)
         ->assertCanSeeTableRecords($pages);
+});
+
+test('lists an article of a site without a domain with its path and no link', function (): void {
+    // Bug caught: with the address column on, the whole list ended in a server error.
+    $article = Article::factory()->withTranslations()->createOne();
+    $article->pageUrls()->update(['url' => '/spring-launch']);
+    SiteDomain::query()->where('site_id', $article->site_id)->get()->each->forceDelete();
+
+    livewire(ListArticles::class)
+        ->toggleAllTableColumns()
+        ->assertSuccessful()
+        ->assertSee('/spring-launch')
+        ->assertDontSeeHtml('/spring-launch" target="_blank"');
 });
 
 test('new article opens a short form with only the title and summary when there is one blueprint, and removes generic peers', function (): void {
@@ -443,4 +457,27 @@ test('a deleted article is restored from its own row', function (): void {
         ->callTableAction('restore', $deleted);
 
     expect($deleted->refresh()->trashed())->toBeFalse();
+});
+
+it('shows a stored article address as typed in the list', function (): void {
+    $site = Site::factory()->hasSiteDomains()->withTranslations()->create();
+    $article = Article::factory()->for($site)->withTranslations()->create(['name' => 'Spring notes']);
+
+    // An address stored before the address field had its present rule.
+    PageUrl::query()->where('pageable_id', $article->getKey())
+        ->where('pageable_type', $article->getMorphClass())
+        ->delete();
+    PageUrl::query()->create([
+        'site_id' => $site->getKey(),
+        'language_id' => $site->language_id,
+        'url' => "/spring'><b>notes</b>",
+        'pageable_type' => $article->getMorphClass(),
+        'pageable_id' => $article->getKey(),
+    ]);
+
+    livewire(ListArticles::class)
+        ->toggleAllTableColumns()
+        ->assertSuccessful()
+        ->assertSee("/spring'><b>notes</b>")
+        ->assertDontSeeHtml('<b>notes</b>');
 });

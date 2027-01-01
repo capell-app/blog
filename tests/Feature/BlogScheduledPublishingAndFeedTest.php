@@ -164,9 +164,14 @@ it('relates articles by shared tags, most shared first, and nothing for an untag
 });
 
 it('counts reading time for scripts written without spaces', function (string $content, int $minutes): void {
-    $method = new ReflectionMethod(BuildArticleMetaDataAction::class, 'readingTimeMinutes');
+    $fixture = scheduledBlogFixture();
+    $article = $fixture['make'](['name' => 'Long read']);
+    $article->translation()->update(['content' => $content]);
+    $article->load('translation');
 
-    expect($method->invoke(new BuildArticleMetaDataAction, $content))->toBe($minutes);
+    $data = BuildArticleMetaDataAction::run(page: $article, site: $article->site, language: $article->site->language);
+
+    expect($data->readingTimeMinutes)->toBe($minutes);
 })->with([
     'latin' => [str_repeat('word ', 400), 2],
     'cyrillic' => [str_repeat('слово ', 400), 2],

@@ -2,7 +2,10 @@
 
 declare(strict_types=1);
 
+use Capell\Blog\Actions\BuildBlogFeedXmlAction;
+use Capell\Core\Models\Language;
 use Capell\Core\Models\Page;
+use Capell\Core\Models\SiteDomain;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Blade;
 
@@ -32,4 +35,12 @@ it('writes the date above an article in the language of the page', function (): 
     $html = Blade::render('<x-capell-blog::page.published-date :date="$date" />', ['date' => CarbonImmutable::parse('2026-12-20 09:00:00')]);
 
     expect($html)->toContain('20 Dez 2026')->not->toContain('20 Dec 2026');
+});
+
+it('describes the feed in the language of its articles', function (): void {
+    $german = Language::factory()->forCountry('German', 'de', 'de', 'de', 1, true)->create();
+    $domain = SiteDomain::factory()->default()->language($german)->create();
+    app()->setLocale('en');
+
+    expect(BuildBlogFeedXmlAction::run($domain))->toContain('Neueste Artikel')->not->toContain('atest articles');
 });

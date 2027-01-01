@@ -79,6 +79,40 @@
                 "prompt": "a calm editorial still life suitable for an article header; variation 5 of 5. Original editorial photograph-style image. Natural light, considered composition, a quiet area for overlaid copy. No text, lettering, logos, watermarks, signage, readable screens, brand marks or recognisable real people.",
                 "generatedAt": "2026-11-15"
             }
+        },
+        {
+            "id": "blog-examples/6",
+            "file": "publishes/demo-media/blog-examples-6.webp",
+            "role": "section",
+            "width": 1600,
+            "height": 900,
+            "sha256": "4d650a41e649139d4d18a0ecf7f72e9064d62f102e5f86e4368e9c4be50638f6",
+            "licence": "Capell-owned original artwork",
+            "rights": "Generated for Capell demo content. Capell holds all rights; no third-party licence applies.",
+            "provenance": {
+                "provider": "codex",
+                "model": "codex image_generation",
+                "prompt": "product teams at work, abstract hardware details and soft gradient light; proof image 1 of 1. Original editorial photograph-style image. Natural light, considered composition, a quiet area for overlaid copy. No text, lettering, logos, watermarks, signage, readable screens, brand marks or recognisable real people.",
+                "generatedAt": "2026-11-15"
+            }
+        },
+        {
+            "id": "blog-examples/7",
+            "file": "publishes/demo-media/blog-examples-7.webp",
+            "role": "section",
+            "width": 1200,
+            "height": 900,
+            "sha256": "5ce660e085b30f0edb56298a6e773dccae5d5ef1961771003e004a475cb2cec9",
+            "licence": "CC0 1.0",
+            "rights": "Dedicated to the public domain by its maker; no credit is required.",
+            "provenance": {
+                "kind": "photograph",
+                "source": "https://commons.wikimedia.org/wiki/File:Chairs_in_a_meeting_room_(Unsplash).jpg",
+                "maker": "Breather",
+                "subject": "White chairs round a wooden table by a window",
+                "retrievedAt": "2026-12-24",
+                "takenAt": "2015-01-28"
+            }
         }
     ]
 }

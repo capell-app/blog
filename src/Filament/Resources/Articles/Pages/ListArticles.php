@@ -113,27 +113,10 @@ class ListArticles extends ListPages
         $this->updatedTableFilters();
     }
 
-    /** @return array<string, int|null> */
-    #[Override]
-    public function getHeaderWidgetsColumns(): int|array
-    {
-        return ['default' => 1, 'lg' => 2];
-    }
-
     #[Override]
     public function getSubheading(): string|Htmlable|null
     {
         return __('capell-blog::generic.articles_info');
-    }
-
-    /**
-     * The article resource's own widgets, setup alerts first, without the page status tiles
-     * the Pages list adds: those count pages, and the article tiles replace them.
-     */
-    #[Override]
-    protected function getHeaderWidgets(): array
-    {
-        return static::getResource()::getWidgets();
     }
 
     #[Override]

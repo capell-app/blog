@@ -3,31 +3,13 @@
 declare(strict_types=1);
 
 return [
-    'tiles' => [
-        'drafts' => 'Entwürfe',
-        'drafts_description' => 'Für Leser noch nicht sichtbar',
-        'scheduled' => 'Geplant',
-        'next_scheduled' => 'Nächste Veröffentlichung :date',
-        'nothing_scheduled' => 'Nichts zur Veröffentlichung geplant',
-        'published' => 'Veröffentlicht',
-        'published_description' => 'Jetzt auf der Website sichtbar',
-        'needs_attention' => 'Braucht Aufmerksamkeit',
-        'needs_attention_description' => 'Ohne Beitragsbild, Auszug oder SEO-Beschreibung',
-    ],
+    'needs_attention_description' => 'Ohne Beitragsbild, Auszug oder SEO-Beschreibung',
     'rhythm' => [
         'heading' => 'Veröffentlichungsrhythmus',
         'last_published' => '{0} Zuletzt heute veröffentlicht|{1} Zuletzt gestern veröffentlicht|[2,*] Zuletzt vor :days Tagen veröffentlicht',
         'never_published' => 'Noch nichts veröffentlicht',
         'aria' => ':total Artikel in den letzten 12 Monaten veröffentlicht',
         'bar' => ':month: :count veröffentlicht',
-    ],
-    'seo' => [
-        'heading' => 'Artikel-SEO',
-        'description' => 'So erscheinen Artikel in Suchergebnissen. Zählt nur Artikel.',
-        'total' => 'Artikel',
-        'missing_description' => 'Ohne Beschreibung',
-        'missing_title' => 'Ohne SEO-Titel',
-        'duplicate_titles' => 'Doppelte Titel',
     ],
     'columns' => [
         'featured_image' => 'Bild',

@@ -107,6 +107,46 @@
                     "selector": ".fi-sidebar.fi-sidebar-open"
                 }
             ]
+        },
+        {
+            "id": "blog-close-up",
+            "sameCaptureAs": "blog-page-frontend-output",
+            "title": "Close-up of the public article list.",
+            "package": "blog",
+            "surface": "frontend",
+            "targetType": "frontend-url",
+            "target": "/blog",
+            "url": "/blog",
+            "required": true,
+            "waitFor": "a:has-text(\"Planning a content calendar\")",
+            "requiredViewport": {
+                "width": 640,
+                "height": 1000
+            },
+            "colorSchemes": ["light"],
+            "closeUp": {
+                "selector": "main article, .asset-item, article",
+                "width": 640,
+                "frame": {
+                    "ground": "sky",
+                    "part": {
+                        "x": 34,
+                        "y": 92,
+                        "width": 572,
+                        "height": 218
+                    },
+                    "focus": {
+                        "x": 50,
+                        "y": 112,
+                        "width": 420,
+                        "height": 176
+                    },
+                    "zoom": 1.06
+                }
+            },
+            "useCase": "Someone choosing an extension sees the public article list, large enough to read on a phone.",
+            "notes": "Leads the Marketplace gallery. The frame's part and focus are CSS pixels of the capture: look at the picture after a change to the screen.",
+            "screenshotPath": "packages/blog/docs/screenshots/blog-close-up.webp"
         }
     ]
 }

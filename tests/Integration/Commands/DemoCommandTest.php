@@ -39,7 +39,7 @@ function blogDemoWords(Article|Page $record): Translation
     return $words;
 }
 
-it('runs the article and hero demo commands', function (): void {
+it('says there is nothing to fill, and fails, when no site exists', function (): void {
     $this->artisan('capell:blog-demo')
         ->expectsOutput('Starting blog demo content.')
         ->expectsOutput('No sites found. Skipping.')

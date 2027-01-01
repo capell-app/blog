@@ -9,11 +9,11 @@ return [
         'description' => 'This removes each selected article from blog listings and feeds, and its address returns a 404. You can restore them from the deleted records filter.',
     ],
     'duplicate' => [
-        'label' => 'Duplicate as new draft',
-        'heading' => 'Duplicate this article?',
-        'description' => 'A copy is made as a draft with its own name and URL. It has no publish or end date.',
-        'submit' => 'Duplicate',
-        'done' => 'Draft created: :name',
+        'label' => 'Copy',
+        'heading' => 'Copy this article?',
+        'description' => 'The copy is a draft with its own name, address and text. It shares the layout of the article and saved sections.',
+        'submit' => 'Copy',
+        'done' => 'Copy saved as a draft: :name',
     ],
     'delete_modal' => [
         'heading' => 'Delete this article?',

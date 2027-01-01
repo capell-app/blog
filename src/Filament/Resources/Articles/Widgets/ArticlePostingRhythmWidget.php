@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Capell\Blog\Filament\Resources\Articles\Widgets;
 
+use Capell\Admin\Filament\ListKit\ListKit;
 use Capell\Blog\Actions\BuildArticlePostingRhythmAction;
 use Capell\Blog\Data\ArticleList\PostingRhythmData;
 use Capell\Blog\Models\Article;
@@ -22,7 +23,14 @@ final class ArticlePostingRhythmWidget extends Widget
     protected string $view = 'capell-blog::filament.resources.articles.posting-rhythm';
 
     /** @var int|string|array<string, int|null> */
-    protected int|string|array $columnSpan = 1;
+    protected int|string|array $columnSpan = 'full';
+
+    /** Shown once somebody wants charts above lists. */
+    #[Override]
+    public static function canView(): bool
+    {
+        return ListKit::showsCharts();
+    }
 
     public function rhythm(): PostingRhythmData
     {
